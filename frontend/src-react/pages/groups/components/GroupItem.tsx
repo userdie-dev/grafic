@@ -1,7 +1,7 @@
 import { BasicSurface } from "@/shared/components/Surface/Surface";
 import { Group } from "../store/types";
 import { Button, ColorSwatch, Typography } from "@heroui/react";
-import { UsersRound } from "lucide-react";
+import { Pencil, UsersRound } from "lucide-react";
 
 type GroupItemProps = {
   group: Group;
@@ -31,6 +31,7 @@ export default function GroupItem({ group, onClick }: GroupItemProps) {
           className="absolute right-0"
           onPress={() => onClick({ open: true, id: group.id })}
         >
+          <Pencil />
           Изменить
         </Button>
       </div>

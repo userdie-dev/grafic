@@ -3,6 +3,7 @@ import { Button, Typography } from "@heroui/react";
 import { GroupDrawer } from "./components/GroupDrawer";
 import { useState } from "react";
 import GroupList from "./components/GroupList";
+import { Plus } from "lucide-react";
 
 export default function Page() {
   const [drawer, setDrawer] = useState<{ open: boolean; id: string | null }>({
@@ -20,6 +21,7 @@ export default function Page() {
             className="w-30"
             onPress={() => setDrawer((v) => ({ ...v, open: true }))}
           >
+            <Plus />
             Создать
           </Button>
         </div>

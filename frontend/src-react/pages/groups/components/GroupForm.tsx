@@ -16,6 +16,7 @@ import { type z } from "zod";
 import { colors, groupSchema } from "../models/group.schema";
 import { useGroupsActions } from "../store/groups.hooks";
 import type { Group } from "../store/types";
+import { Trash } from "lucide-react";
 
 const groupFormSchema = groupSchema.pick({ title: true, color: true });
 type GroupFormValues = z.output<typeof groupFormSchema>;
@@ -26,7 +27,11 @@ type GroupFormProps = {
   onOpenChange: Dispatch<SetStateAction<boolean>>;
 };
 
-export default function GroupForm({ id, isOpen, onOpenChange }: GroupFormProps) {
+export default function GroupForm({
+  id,
+  isOpen,
+  onOpenChange,
+}: GroupFormProps) {
   const {
     control,
     handleSubmit,
@@ -130,6 +135,7 @@ export default function GroupForm({ id, isOpen, onOpenChange }: GroupFormProps) 
               handleChange();
             }}
           >
+            <Trash />
             Удалить
           </Button>
         )}
