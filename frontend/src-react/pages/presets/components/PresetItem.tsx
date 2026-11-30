@@ -1,0 +1,52 @@
+import { BasicSurface } from "@/shared/components/Surface/Surface";
+import { Preset } from "../store/types";
+import { Button, Typography } from "@heroui/react";
+import { Clock, Pencil } from "lucide-react";
+import { weekdays } from "../models/preset.schema";
+
+type PresetItemProps = {
+  preset: Preset;
+  onClick: ({ open, id }: { open: boolean; id: string }) => void;
+};
+
+function describe(preset: Preset) {
+  if (preset.hint) return preset.hint;
+
+  const rule = preset.rule;
+  if (rule.type === "cycle") return `${rule.work} раб., ${rule.off} вых.`;
+  if (rule.type === "weekdays") {
+    const days = [1, 2, 3, 4, 5, 6, 0]
+      .filter((day) => rule.days.includes(day))
+      .map((day) => weekdays[day]);
+
+    return `Рабочие дни: ${days.join(", ")}`;
+  }
+  return rule.type === "weekly" ? "Еженедельно" : "Один раз";
+}
+
+export default function PresetItem({ preset, onClick }: PresetItemProps) {
+  return (
+    <BasicSurface>
+      <div className="flex flex-col gap-2 relative">
+        <Typography>{preset.label}</Typography>
+
+        <Typography type="body-sm">{describe(preset)}</Typography>
+
+        <div className="flex gap-2 items-center">
+          <Clock size={20} />
+
+          <Typography type="body-sm">{preset.day[0]}–{preset.day[1]}</Typography>
+        </div>
+
+        <Button
+          variant="secondary"
+          className="absolute right-0"
+          onPress={() => onClick({ open: true, id: preset.id })}
+        >
+          <Pencil />
+          Изменить
+        </Button>
+      </div>
+    </BasicSurface>
+  );
+}
