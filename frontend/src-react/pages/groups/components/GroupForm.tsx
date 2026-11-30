@@ -31,7 +31,7 @@ export default function GroupForm({ id, isOpen, onOpenChange }: GroupFormProps) 
     control,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<z.input<typeof groupFormSchema>, unknown, GroupFormValues>({
     resolver: zodResolver(groupFormSchema),
     defaultValues: { title: "", color: colors[0] },
@@ -100,7 +100,9 @@ export default function GroupForm({ id, isOpen, onOpenChange }: GroupFormProps) 
               render={({ field }) => (
                 <ColorSwatchPicker
                   value={field.value ? parseColor(field.value) : undefined}
-                  onChange={(value) => field.onChange(value.toString("hex"))}
+                  onChange={(value) =>
+                    field.onChange(value.toString("hex").toUpperCase())
+                  }
                   variant="square"
                   size="xl"
                 >
@@ -136,7 +138,9 @@ export default function GroupForm({ id, isOpen, onOpenChange }: GroupFormProps) 
           Отмена
         </Button>
 
-        <Button type="submit">Подтвердить</Button>
+        <Button type="submit" isDisabled={!isDirty}>
+          Подтвердить
+        </Button>
       </Drawer.Footer>
     </Form>
   );
