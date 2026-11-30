@@ -58,6 +58,32 @@ async function supportsAndroidUpdate(minSdk: number | undefined) {
 
 export type UpdateResult = 'latest' | 'updating' | 'error' | 'incompatible'
 
+let outdated = false
+let versionCheck = Promise.resolve()
+
+export async function canSaveScheduleLocally() {
+  let checking: Promise<void>
+  do {
+    checking = versionCheck
+    await checking
+  } while (checking !== versionCheck)
+  return !outdated
+}
+
+async function fetchRemoteVersion(): Promise<RemoteVersion> {
+  // Native HTTP follows the GitHub redirect outside the webview's CORS restrictions.
+  const res = await CapacitorHttp.get({
+    url: `${RELEASE_BASE}/version.json`,
+    headers: { 'Cache-Control': 'no-cache' },
+    connectTimeout: 5000,
+    readTimeout: 5000,
+  })
+  if (res.status !== 200) throw new Error(`сервер ответил ${res.status}`)
+  const remote = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as RemoteVersion
+  if (typeof remote?.build === 'string' && remote.build) outdated = remote.build !== __BUILD_ID__
+  return remote
+}
+
 /**
  * Compares this build with the latest GitHub Release and applies a newer one (restarts the webview).
  * Failures are only logged on the automatic check at start; a manual check reports them in the toast.
@@ -76,14 +102,13 @@ export async function checkForUpdates({ manual = false, beforeApply }: {
 
   let remote: RemoteVersion
   try {
-    // нативный http: fetch из webview блокируется CORS (редирект github.com -> githubusercontent без заголовков)
-    const res = await CapacitorHttp.get({ url: `${RELEASE_BASE}/version.json`, headers: { 'Cache-Control': 'no-cache' } })
-    if (res.status !== 200) return fail(`Не удалось проверить обновление: сервер ответил ${res.status}`)
-    remote = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as RemoteVersion
+    const checking = fetchRemoteVersion()
+    versionCheck = checking.then(() => {}, () => {})
+    remote = await checking
   } catch (e) {
     return fail(`Не удалось проверить обновление: ${errorText(e)}`, e)
   }
-  if (!remote.build || remote.build === __BUILD_ID__) {
+  if (!remote?.build || remote.build === __BUILD_ID__) {
     if (manual) setUpdateStatus({ kind: 'updated', text: 'У вас последняя версия' }, 4000)
     return 'latest'
   }
@@ -126,7 +151,9 @@ export async function initUpdater(beforeApply?: () => Promise<void>) {
   if (!Capacitor.isNativePlatform()) return
 
   // подтверждаем, что текущий бандл загрузился, иначе плагин откатится назад
-  await CapacitorUpdater.notifyAppReady()
+  const ready = CapacitorUpdater.notifyAppReady()
+  versionCheck = ready.then(() => {}, () => {})
+  await ready
 
   // we just booted into the bundle we downloaded last time
   if (pendingBuild() === __BUILD_ID__) {

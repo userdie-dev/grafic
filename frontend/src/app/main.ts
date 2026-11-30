@@ -25,8 +25,8 @@ async function start() {
   }
   queryClient.removeQueries({ queryKey: ['subs'], exact: true })
   const saveFriends = await restoreAndroidFriends(store, queryClient)
+  void initUpdater(saveFriends).catch((error: unknown) => console.warn('Could not initialize updates', error))
   createApp(App).use(pinia).use(router).use(VueQueryPlugin, { queryClient }).mount('#app')
-  void initUpdater(saveFriends)
 }
 
 void start()

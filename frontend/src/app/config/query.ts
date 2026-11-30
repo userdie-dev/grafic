@@ -1,5 +1,6 @@
-import { QueryClient, dehydrate, hydrate } from '@tanstack/vue-query'
+import { QueryClient, dehydrate, hydrate, type DehydratedState } from '@tanstack/vue-query'
 import { isAndroid } from '@/lib/syncService'
+import { canSaveScheduleLocally } from './updater'
 
 const KEY = 'grafic.cache'
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -21,13 +22,19 @@ export function createQueryClient(): QueryClient {
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined
-  function persist() {
+  async function persist() {
+    const canSaveShifts = !isAndroid || await canSaveScheduleLocally()
     try {
       const state = dehydrate(client, {
         shouldDehydrateQuery: (q) => q.queryKey[0] === 'subs'
           ? q.state.data !== undefined
-          : q.state.status === 'success' && !(isAndroid && q.queryKey[0] === 'shifts' && q.queryKey[1] === 'me'),
+          : q.state.status === 'success' && (q.queryKey[0] !== 'shifts' ||
+            (canSaveShifts && !(isAndroid && q.queryKey[1] === 'me'))),
       })
+      if (!canSaveShifts) {
+        const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as DehydratedState | null
+        state.queries.push(...(saved?.queries?.filter((q) => q.queryKey[0] === 'shifts') ?? []))
+      }
       localStorage.setItem(KEY, JSON.stringify(state))
     } catch {
       /* storage full or unavailable */
@@ -36,7 +43,7 @@ export function createQueryClient(): QueryClient {
 
   client.getQueryCache().subscribe((event) => {
     clearTimeout(timer)
-    if (event.type === 'updated' && event.action.type === 'success' && event.query.queryKey[0] === 'subs') persist()
+    if (event.type === 'updated' && event.action.type === 'success' && event.query.queryKey[0] === 'subs') void persist()
     else timer = setTimeout(persist, 500)
   })
 

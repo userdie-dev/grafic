@@ -7,6 +7,7 @@ import {
   type ShiftCache, type ShiftJournal,
 } from '@/lib/syncService'
 import { toUtcInput } from '@/lib/tz'
+import { canSaveScheduleLocally } from '@/app/config/updater'
 import { useScheduleStore } from './schedule'
 
 const journalKey = 'grafic.shiftJournal'
@@ -35,10 +36,12 @@ export const useLocalShiftsStore = defineStore('localShifts', () => {
   function open(legacyCache?: ShiftCache) {
     if (!isAndroid) return Promise.resolve()
     if (!opening) {
-      opening = openNativeJournal(schedule.state.device, legacyCache).then((stored) => {
+      opening = (async () => {
+        const canMigrate = legacyCache && await canSaveScheduleLocally()
+        const stored = await openNativeJournal(schedule.state.device, canMigrate ? legacyCache : undefined)
         journal.value = { ...emptyJournal, overrides: stored.overrides }
-        cache.value = stored.cache
-      }).catch((error: unknown) => {
+        cache.value ??= stored.cache ?? legacyCache ?? null
+      })().catch((error: unknown) => {
         opening = undefined
         throw error
       })
@@ -57,8 +60,10 @@ export const useLocalShiftsStore = defineStore('localShifts', () => {
 
   async function remember(next: ShiftCache) {
     if (isAndroid) {
-      await open()
-      await cacheNativeShifts(next)
+      if (await canSaveScheduleLocally()) {
+        await open()
+        await cacheNativeShifts(next)
+      }
       cache.value = next
       return
     }
@@ -105,6 +110,9 @@ export const useLocalShiftsStore = defineStore('localShifts', () => {
   }
 
   async function applyEdit(items: ShiftInput[], removeIds: string[]) {
+    if (isAndroid && !(await canSaveScheduleLocally())) {
+      throw new Error('Обновите приложение, чтобы сохранить изменения в графике.')
+    }
     await open()
     reloadJournal()
     const toSave = new Map(items.map(toUtcInput).map((shift) => [shiftKey(shift), shift]))
