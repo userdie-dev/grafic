@@ -8,8 +8,8 @@ export const useGroupsStore = create<GroupsStore>()(
       groups: [],
 
       actions: {
-        addGroup: (data: Pick<Group, "title" | "color">) => {
-          const newGroup = { ...data, users: [], id: crypto.randomUUID() };
+        addGroup: (data: Pick<Group, "title" | "color" | "users">) => {
+          const newGroup = { ...data, id: crypto.randomUUID() };
 
           set({ groups: [...get().groups, newGroup] });
         },

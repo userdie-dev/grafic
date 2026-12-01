@@ -7,7 +7,7 @@ export interface GroupsState {
 }
 
 export interface GroupsActions {
-  addGroup: (group: Pick<Group, "title" | "color">) => void;
+  addGroup: (group: Pick<Group, "title" | "color" | "users">) => void;
 
   editGroup: (group: Group) => void;
 
