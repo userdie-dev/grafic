@@ -131,7 +131,8 @@ export default function MonthCalendar({
       </div>
 
       <Button
-        className="w-full"
+        size="lg"
+        className="min-h-12 w-full shrink-0"
         onPress={() => onSelectDate(selectedDate.toString())}
       >
         + Добавить смену

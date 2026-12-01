@@ -59,7 +59,7 @@ export default function FriendList() {
 
   return (
     <Modal>
-      <Button variant="secondary" size="lg" className="w-full  rounded-xl">
+      <Button variant="secondary" size="lg" className="min-h-12 w-full shrink-0 rounded-xl">
         Список друзей
       </Button>
 
