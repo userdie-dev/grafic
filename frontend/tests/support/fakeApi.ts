@@ -2,7 +2,7 @@
  * In-memory stand-in for the NestJS backend. It mirrors the real controllers' routes, status codes and
  * error messages, and is shared by the MSW contract tests (vitest) and the Playwright e2e suite.
  */
-import type { Device, Shift, ShiftInput, Subscription } from '../../src/lib/dto'
+import type { Device, Shift, ShiftInput, Subscription } from '../../src/shared/lib/dto'
 
 export interface FakeRequest {
   method: string

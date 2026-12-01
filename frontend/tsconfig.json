@@ -1,5 +1,5 @@
 {
-  "include": ["env.d.ts", "src-react/**/*", "vite.config.ts"],
+  "include": ["env.d.ts", "src/**/*", "vite.config.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
@@ -12,7 +12,7 @@
     "resolveJsonModule": true,
     "noUncheckedIndexedAccess": true,
     "types": ["node", "vite/client"],
-    "paths": { "@/*": ["./src-react/*"] },
+    "paths": { "@/*": ["./src/*"] },
     "noEmit": true
   }
 }
