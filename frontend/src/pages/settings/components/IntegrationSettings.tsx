@@ -33,7 +33,7 @@ export default function IntegrationSettings() {
               <Modal.Body className="py-4">
                 <div className="grid grid-cols-2 gap-2">
                   {platforms.map((platform) => (
-                    <Button key={platform} type="button" variant="secondary" onPress={() => window.open(loginLinks[platform], "_blank", "noopener,noreferrer")} className="h-auto min-h-14 w-full justify-start gap-3 rounded-2xl p-3">
+                    <Button key={platform} type="button" variant="secondary" onPress={() => window.open(loginLinks[platform], "_blank", "noopener,noreferrer")} className="h-auto min-h-14 w-full justify-start gap-3 rounded-xl p-3">
                       <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${platformColors[platform]}`}>
                         <SocialIcon platform={platform} size={22} />
                       </span>

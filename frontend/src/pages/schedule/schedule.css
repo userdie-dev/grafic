@@ -33,7 +33,7 @@
 
 .schedule-calendar__return button {
   padding: 0.35rem 0.875rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-xl);
   background: var(--accent-soft);
   color: var(--accent-soft-foreground);
   font-size: 0.75rem;

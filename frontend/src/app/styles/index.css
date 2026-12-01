@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
+button,
+.button,
+.toggle-button,
+.close-button {
+  @apply rounded-xl;
+}
+
 html,
 body,
 #root {

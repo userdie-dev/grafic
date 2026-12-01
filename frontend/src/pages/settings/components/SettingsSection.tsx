@@ -34,7 +34,7 @@ export function SettingsRow({
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors active:bg-surface-secondary"
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors active:bg-surface-secondary"
       {...props}
     >
       <span
