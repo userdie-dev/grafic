@@ -15,7 +15,7 @@ test("открывает диаграмму выбранного дня и от�
   await app.getByRole("button", { name: "Сохранить" }).click();
   await app.locator(".calendar__cell[data-today=true]").click();
   await expect(app.getByRole("dialog")).toBeVisible();
-  const drawer = app.locator(".day-chart-drawer");
+  const drawer = app.locator(".day-chart-dialog");
   const height = await drawer.evaluate((element) => element.getBoundingClientRect().height);
   expect(height).toBeGreaterThanOrEqual((app.viewportSize()?.height ?? 0) - 2);
   await expect(app.getByLabel("Диаграмма смен за день")).toBeVisible();
@@ -33,8 +33,14 @@ test("открывает диаграмму выбранного дня и от�
   await person.click();
   await expect(person).toHaveAttribute("aria-pressed", "true");
   await expect(app.getByLabel("Диаграмма смен за день")).toBeVisible();
+  await app.getByRole("button", { name: "Следующий день" }).click();
+  await expect(app.getByRole("heading", { name: "11.03.2026" })).toBeVisible();
+  await expect(app.getByText("В этот день смен нет")).toBeVisible();
+  await app.getByRole("button", { name: "Предыдущий день" }).click();
+  await expect(app.getByLabel("Диаграмма смен за день")).toBeVisible();
   await expect(app.getByText("Я: 09:00–18:00")).toHaveCount(0);
   await app.keyboard.press("Escape");
+  await expect(app.getByRole("img", { name: "Моя рабочая смена" })).toHaveCount(1);
   await app.locator(".calendar__cell[data-today=true]").click();
   await expect(app.getByRole("dialog")).toBeVisible();
   await app.keyboard.press("Escape");

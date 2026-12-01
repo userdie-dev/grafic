@@ -1,6 +1,7 @@
 ﻿import { Button, Calendar, ToggleButton } from "@heroui/react";
 import {
   getLocalTimeZone,
+  parseDate,
   today,
   type CalendarDate,
 } from "@internationalized/date";
@@ -77,6 +78,7 @@ export default function MonthCalendar({
                 (entry) => entry.shift.date === key,
               );
               const holiday = holidayName(key);
+              const working = dayEntries.some((entry) => entry.personId === "me");
               const common = loaded && peopleCount >= 2;
               const freeDay = common && showFreeDays && dayEntries.length === 0;
               const freeHours =
@@ -100,6 +102,9 @@ export default function MonthCalendar({
                   <span className="schedule-calendar__day" title={holiday}>
                     {date.day}
                   </span>
+                  {working && (
+                    <span className="schedule-calendar__work" role="img" aria-label="Моя рабочая смена" />
+                  )}
                 </Calendar.Cell>
               );
             }}
@@ -134,9 +139,14 @@ export default function MonthCalendar({
 
       {chartDate && (
         <DayChart
-          key={chartDate}
           date={chartDate}
           entries={entries.filter((entry) => entry.shift.date === chartDate)}
+          onDateChange={(date) => {
+            const nextDate = parseDate(date);
+            setChartDate(date);
+            setSelectedDate(nextDate);
+            setFocusedDate(nextDate);
+          }}
           onClose={() => setChartDate(null)}
         />
       )}

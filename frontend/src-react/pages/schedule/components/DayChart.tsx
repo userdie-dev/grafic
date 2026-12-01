@@ -1,10 +1,11 @@
-import { Drawer, ToggleButton } from "@heroui/react";
+import { Button, Drawer, ToggleButton } from "@heroui/react";
 import { barY, defineChart } from "@tanstack/charts";
 import { Chart } from "@tanstack/charts/react";
 import { scaleBand } from "@tanstack/charts/scales/band";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { tooltip } from "@tanstack/charts/tooltip";
-import { format, parseISO } from "date-fns";
+import { addDays, format, parseISO } from "date-fns";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { shiftSegments } from "../../../../src/lib/dayTimeline";
 import type { ScheduleEntry } from "../store/calendar.hooks";
@@ -12,10 +13,11 @@ import type { ScheduleEntry } from "../store/calendar.hooks";
 type DayChartProps = {
   date: string;
   entries: ScheduleEntry[];
+  onDateChange: (date: string) => void;
   onClose: () => void;
 };
 
-export default function DayChart({ date, entries, onClose }: DayChartProps) {
+export default function DayChart({ date, entries, onDateChange, onClose }: DayChartProps) {
   const [hidden, setHidden] = useState<string[]>([]);
   const people = useMemo(
     () => Array.from(new Map(entries.map((entry) => [entry.personId, entry])).values()),
@@ -79,8 +81,27 @@ export default function DayChart({ date, entries, onClose }: DayChartProps) {
         <Drawer.Content placement="bottom" className="day-chart-drawer">
           <Drawer.Dialog className="day-chart-dialog">
             <Drawer.Header>
-              <Drawer.Heading>{format(parseISO(date), "dd.MM.yyyy")}</Drawer.Heading>
+              <div className="flex items-center justify-between gap-2 pr-10">
+                <Button
+                  isIconOnly
+                  variant="tertiary"
+                  aria-label="Предыдущий день"
+                  onPress={() => onDateChange(format(addDays(parseISO(date), -1), "yyyy-MM-dd"))}
+                >
+                  <ChevronLeft />
+                </Button>
+                <Drawer.Heading aria-live="polite">{format(parseISO(date), "dd.MM.yyyy")}</Drawer.Heading>
+                <Button
+                  isIconOnly
+                  variant="tertiary"
+                  aria-label="Следующий день"
+                  onPress={() => onDateChange(format(addDays(parseISO(date), 1), "yyyy-MM-dd"))}
+                >
+                  <ChevronRight />
+                </Button>
+              </div>
             </Drawer.Header>
+            <Drawer.CloseTrigger />
             <Drawer.Body className="day-chart-body">
               <div className="flex flex-wrap gap-2" aria-label="Люди на диаграмме">
                 {people.map((person) => (
