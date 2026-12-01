@@ -18,7 +18,7 @@ import { type z } from "zod";
 import { presetFormDefaults, presetFormSchema, weekdays } from "../models/preset.schema";
 import { usePresetsActions } from "../store/presets.hooks";
 import type { Preset } from "../store/types";
-import { Trash } from "lucide-react";
+import { DeleteButton } from "@/shared/components/DeleteButton/DeleteButton";
 
 type PresetFormValues = z.output<typeof presetFormSchema>;
 
@@ -250,17 +250,12 @@ export default function PresetForm({ id, isOpen, onOpenChange }: PresetFormProps
 
       <Drawer.Footer>
         {id && (
-          <Button
-            type="button"
-            variant="danger-soft"
+          <DeleteButton
             onPress={() => {
               deletePreset(id);
               handleChange();
             }}
-          >
-            <Trash />
-            Удалить
-          </Button>
+          />
         )}
 
         <Button slot="close" type="button" variant="secondary">

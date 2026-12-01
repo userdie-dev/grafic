@@ -13,10 +13,10 @@ import { useEffect, type Dispatch, type SetStateAction } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { type z } from "zod";
-import { colors, groupSchema } from "../models/group.schema";
+import { colors, groupFormDefaults, groupSchema } from "../models/group.schema";
 import { useGroupsActions } from "../store/groups.hooks";
 import type { Group } from "../store/types";
-import { Trash } from "lucide-react";
+import { DeleteButton } from "@/shared/components/DeleteButton/DeleteButton";
 
 const groupFormSchema = groupSchema.pick({ title: true, color: true });
 type GroupFormValues = z.output<typeof groupFormSchema>;
@@ -39,7 +39,7 @@ export default function GroupForm({
     formState: { errors, isDirty },
   } = useForm<z.input<typeof groupFormSchema>, unknown, GroupFormValues>({
     resolver: zodResolver(groupFormSchema),
-    defaultValues: { title: "", color: colors[0] },
+    defaultValues: groupFormDefaults,
   });
 
   const { addGroup, getGroupById, editGroup, deleteGroup } = useGroupsActions();
@@ -47,7 +47,7 @@ export default function GroupForm({
   useEffect(() => {
     if (isOpen) {
       const group = id ? getGroupById(id) : null;
-      reset({ title: group?.title ?? "", color: group?.color ?? colors[0] });
+      reset({ title: group?.title ?? groupFormDefaults.title, color: group?.color ?? groupFormDefaults.color });
     }
   }, [id, isOpen, getGroupById, reset]);
 
@@ -127,17 +127,12 @@ export default function GroupForm({
 
       <Drawer.Footer>
         {id && (
-          <Button
-            type="button"
-            variant="danger-soft"
+          <DeleteButton
             onPress={() => {
               deleteGroup(id);
               handleChange();
             }}
-          >
-            <Trash />
-            Удалить
-          </Button>
+          />
         )}
 
         <Button slot="close" type="button" variant="secondary">

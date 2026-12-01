@@ -1,13 +1,47 @@
-import { Button, Modal } from "@heroui/react";
+import { Button, Modal, toast } from "@heroui/react";
+import { addDays, format } from "date-fns";
+import { X } from "lucide-react";
+import { useGetDevice } from "@/app/store/device.hooks";
+import { useFriendSchedules, useSubscriptions, useUnsubscribeFromFriend } from "@/shared/api/queries";
 import FriendItem from "./FriendItem";
-import { useGetFriends } from "../store/friends.hooks";
+import { useFriendsActions, useGetFriends } from "../store/friends.hooks";
 import { useState } from "react";
-import FriendDrawer from "./FriendDrawer";
+import FriendModal from "./FriendModal";
 
 export default function FriendList() {
   const friends = useGetFriends();
+  const device = useGetDevice();
+  const today = new Date();
+  const schedules = useFriendSchedules(device?.userId, format(today, "yyyy-MM-dd"), format(addDays(today, 29), "yyyy-MM-dd"));
+  const { editFriend, deleteFriend } = useFriendsActions();
+  const subscriptions = useSubscriptions(device?.userId);
+  const remove = useUnsubscribeFromFriend();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selectedFriend = friends.find((friend) => friend.id === selectedId);
+
+  async function removeFriend(ownerId: string) {
+    const result = await subscriptions.refetch();
+    if (result.isError) {
+      toast.danger("Не удалось удалить друга. Попробуйте ещё раз.");
+      return;
+    }
+    const subscription = result.data?.find((item) => item.ownerId === ownerId);
+    const finish = () => {
+      deleteFriend(ownerId);
+      setSelectedId(null);
+      toast.success("Друг удалён");
+    };
+    if (!subscription) {
+      finish();
+      return;
+    }
+    remove.mutate(subscription.id, {
+      onSuccess: finish,
+      onError: () => toast.danger("Не удалось удалить друга. Попробуйте ещё раз."),
+    });
+  }
+
+  if (!friends.length) return null;
 
   return (
     <Modal>
@@ -16,24 +50,27 @@ export default function FriendList() {
       </Button>
 
       <Modal.Backdrop>
-        <Modal.Container size="lg">
+        <Modal.Container size="lg" placement="center">
           <Modal.Dialog>
-            <Modal.CloseTrigger />
+            <Modal.CloseTrigger className="!size-10" aria-label="Закрыть список друзей"><X size={24} /></Modal.CloseTrigger>
             <Modal.Header>
-              <Modal.Heading />
+              <Modal.Heading>Список друзей</Modal.Heading>
             </Modal.Header>
 
-            <Modal.Body>
+            <Modal.Body className="pt-6">
               <ul aria-label="Список друзей" className="flex flex-col gap-2">
                 {friends.map((friend) => (
-                  <FriendItem key={friend.id} friend={friend} onSelect={() => setSelectedId(friend.id)} />
+                  <FriendItem key={friend.id} friend={friend} shifts={schedules.data?.find((item) => item.ownerId === friend.id)?.shifts} isLoading={schedules.isLoading} isError={schedules.isError} onSelect={() => setSelectedId(friend.id)} />
                 ))}
               </ul>
             </Modal.Body>
 
             <Modal.Footer />
             {selectedFriend && (
-              <FriendDrawer friend={selectedFriend} onClose={() => setSelectedId(null)} />
+              <FriendModal friend={selectedFriend} isDeleting={remove.isPending || subscriptions.isFetching} onDelete={() => void removeFriend(selectedFriend.id)} onClose={() => setSelectedId(null)} onSave={(values) => {
+                editFriend({ ...selectedFriend, ...values });
+                setSelectedId(null);
+              }} />
             )}
           </Modal.Dialog>
         </Modal.Container>

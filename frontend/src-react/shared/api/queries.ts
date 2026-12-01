@@ -4,6 +4,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { toast } from "@heroui/react";
+import axios from "axios";
 import {
   deleteMyShift,
   getFriendSchedules,
@@ -77,6 +79,10 @@ export const useSubscribeToFriend = () => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
       void queryClient.invalidateQueries({ queryKey: ["friend-shifts"] });
+    },
+    onError: (error) => {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      toast.danger(status === 404 ? "Код не найден" : status === 400 ? "Нельзя добавить собственный график" : "Не удалось проверить код. Попробуйте ещё раз.");
     },
   });
 };

@@ -1,62 +1,59 @@
-import { ColorSwatch } from "@heroui/react";
-import { siDiscord, siSteam, siTelegram, siVk, siWhatsapp } from "simple-icons";
-import type { Friend, SocialLink } from "../store/types";
-
-export const platformLabels: Record<SocialLink["platform"], string> = {
-  telegram: "Telegram",
-  vk: "ВКонтакте",
-  discord: "Discord",
-  steam: "Steam",
-  whatsapp: "WhatsApp",
-};
-
-export const platformColors: Record<SocialLink["platform"], string> = {
-  telegram: "bg-[#229ED9] text-white",
-  vk: "bg-[#0077FF] text-white",
-  discord: "bg-[#5865F2] text-white",
-  steam: "bg-[#171D25] text-white",
-  whatsapp: "bg-[#25D366] text-white",
-};
-
-const platformIcons: Record<SocialLink["platform"], string> = {
-  discord: siDiscord.path,
-  steam: siSteam.path,
-  telegram: siTelegram.path,
-  vk: siVk.path,
-  whatsapp: siWhatsapp.path,
-};
-
-export function SocialIcon({ platform, size = 18 }: { platform: SocialLink["platform"]; size?: number }) {
-  return (
-    <svg aria-hidden="true" className="shrink-0" width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-      <path d={platformIcons[platform]} />
-    </svg>
-  );
-}
-
-const isSafeUrl = (url: string) => {
-  try {
-    return ["https:", "http:"].includes(new URL(url).protocol);
-  } catch {
-    return false;
-  }
-};
+import { ColorSwatch, Typography } from "@heroui/react";
+import { format, parseISO } from "date-fns";
+import type { Shift } from "@/shared/api/api.dto";
+import { platformColors, platformLabels, SocialIcon } from "../models/social-platform";
+import type { Friend } from "../store/types";
 
 type FriendItemProps = {
   friend: Friend;
   onSelect: () => void;
+  shifts?: Shift[];
+  isLoading: boolean;
+  isError: boolean;
 };
 
-export default function FriendItem({ friend, onSelect }: FriendItemProps) {
+export default function FriendItem({
+  friend,
+  onSelect,
+  shifts,
+  isLoading,
+  isError,
+}: FriendItemProps) {
+  const nextShift = shifts?.reduce<Shift | undefined>(
+    (next, shift) =>
+      !next || `${shift.date} ${shift.start}` < `${next.date} ${next.start}`
+        ? shift
+        : next,
+    undefined,
+  );
+  const schedule = isLoading
+    ? "Загрузка графика..."
+    : isError
+      ? "График недоступен"
+      : nextShift
+        ? `${format(parseISO(nextShift.date), "dd.MM")} · ${nextShift.start}–${nextShift.end}`
+        : "Нет смен на ближайшие 30 дней";
+
   return (
     <li>
-      <button type="button" onClick={onSelect} className="flex w-full cursor-pointer items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-primary">
+      <button
+        type="button"
+        onClick={onSelect}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-primary"
+      >
         <ColorSwatch color={friend.color} />
 
-        <span className="min-w-0 flex-1 truncate">{friend.name}</span>
+        <div className="min-w-0 flex-1">
+          <Typography className="truncate">{friend.name}</Typography>
+
+          <Typography type="body-sm" className="text-secondary">
+            {schedule}
+          </Typography>
+        </div>
+
         {friend.socialLinks && (
           <div className="flex shrink-0 flex-wrap justify-end gap-2">
-            {friend.socialLinks.filter((link) => isSafeUrl(link.url)).map((link) => (
+            {friend.socialLinks.map((link) => (
               <span
                 key={link.id}
                 className={`flex h-5 w-5 items-center justify-center rounded-full ${platformColors[link.platform]}`}

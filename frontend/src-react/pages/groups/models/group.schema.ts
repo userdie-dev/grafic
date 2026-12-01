@@ -11,10 +11,12 @@ export const colors = [
 ] as const;
 
 export const groupSchema = z.object({
-  title: z.string().trim().min(1, "Введите название").default(""),
+  title: z.string().trim().min(1, "Введите название").default("Новая группа"),
   color: z.enum(colors).default(colors[0]),
   id: z.string().uuid(),
   users: z.array(z.string()),
 });
+
+export const groupFormDefaults = groupSchema.pick({ title: true, color: true }).parse({});
 
 export type GroupSchemaValues = z.infer<typeof groupSchema>;

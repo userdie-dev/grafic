@@ -5,6 +5,8 @@
   "main": "dist/main.js",
   "scripts": {
     "test": "vitest run",
+    "seed": "node scripts/seed.js",
+    "seed:postgres": "node --env-file=.env scripts/seed-postgres.js",
     "build": "nest build",
     "start": "node dist/main",
     "start:dev": "nest start --watch",
