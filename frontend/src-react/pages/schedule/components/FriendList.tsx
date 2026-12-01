@@ -17,16 +17,20 @@ export default function FriendList() {
   const subscriptions = useSubscriptions(device?.userId);
   const remove = useUnsubscribeFromFriend();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const selectedFriend = friends.find((friend) => friend.id === selectedId);
 
   async function removeFriend(ownerId: string) {
+    setIsDeleting(true);
     const result = await subscriptions.refetch();
     if (result.isError) {
+      setIsDeleting(false);
       toast.danger("Не удалось удалить друга. Попробуйте ещё раз.");
       return;
     }
     const subscription = result.data?.find((item) => item.ownerId === ownerId);
     const finish = () => {
+      setIsDeleting(false);
       deleteFriend(ownerId);
       setSelectedId(null);
       toast.success("Друг удалён");
@@ -37,7 +41,10 @@ export default function FriendList() {
     }
     remove.mutate(subscription.id, {
       onSuccess: finish,
-      onError: () => toast.danger("Не удалось удалить друга. Попробуйте ещё раз."),
+      onError: () => {
+        setIsDeleting(false);
+        toast.danger("Не удалось удалить друга. Попробуйте ещё раз.");
+      },
     });
   }
 
@@ -67,7 +74,7 @@ export default function FriendList() {
 
             <Modal.Footer />
             {selectedFriend && (
-              <FriendModal friend={selectedFriend} isDeleting={remove.isPending || subscriptions.isFetching} onDelete={() => void removeFriend(selectedFriend.id)} onClose={() => setSelectedId(null)} onSave={(values) => {
+              <FriendModal friend={selectedFriend} isDeleting={isDeleting} onDelete={() => void removeFriend(selectedFriend.id)} onClose={() => setSelectedId(null)} onSave={(values) => {
                 editFriend({ ...selectedFriend, ...values });
                 setSelectedId(null);
               }} />

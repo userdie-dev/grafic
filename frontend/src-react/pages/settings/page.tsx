@@ -1,6 +1,7 @@
 import ThemeSettings from "./components/ThemeSettings";
 import CalendarSettings from "./components/CalendarSettings";
 import AboutSettings from "./components/AboutSettings";
+import IntegrationSettings from "./components/IntegrationSettings";
 
 export default function Page() {
   return (
@@ -8,6 +9,8 @@ export default function Page() {
       <ThemeSettings />
 
       <CalendarSettings />
+
+      <IntegrationSettings />
 
       <AboutSettings />
     </main>

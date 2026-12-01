@@ -1,7 +1,8 @@
 import axios from "axios";
 import { useDeviceStore } from "@/app/store/device.store";
 
-export const API_URL = import.meta.env.VITE_API_URL ?? "https://grafic-seven.vercel.app/";
+export const API_URL =
+  import.meta.env.VITE_API_URL ?? "https://grafic-seven.vercel.app/";
 
 export const http = axios.create({ baseURL: API_URL, timeout: 15_000 });
 
