@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Friend, FriendsStore } from "./types";
+import { demoFriends } from "./demo-friends";
 
 export const useFriendsStore = create<FriendsStore>()(
   persist(
     (set, get) => ({
-      friends: [],
+      friends: import.meta.env.DEV ? demoFriends : [],
 
       actions: {
         addFriend: (friend) => set({ friends: [...get().friends, friend] }),
@@ -33,13 +34,20 @@ export const useFriendsStore = create<FriendsStore>()(
     }),
     {
       name: "friends-store",
-      partialize: (state) => ({ friends: state.friends }),
-      merge: (persistedState, currentState) => ({
-        ...currentState,
-        friends:
-          (persistedState as { friends?: Friend[] } | undefined)?.friends ??
-          currentState.friends,
-      }),
+      partialize: (state) => ({ friends: state.friends, demoInitialized: import.meta.env.DEV }),
+      merge: (persistedState, currentState) => {
+        const saved = persistedState as { friends?: Friend[]; demoInitialized?: boolean } | undefined;
+        const savedFriends = saved?.friends ?? [];
+        const demoIds = new Set(demoFriends.map((friend) => friend.id));
+        return {
+          ...currentState,
+          friends: import.meta.env.DEV
+            ? saved?.demoInitialized
+              ? savedFriends
+              : [...savedFriends, ...demoFriends.filter((friend) => !savedFriends.some((item) => item.id === friend.id))]
+            : savedFriends.filter((friend) => !demoIds.has(friend.id)),
+        };
+      },
     },
   ),
 );

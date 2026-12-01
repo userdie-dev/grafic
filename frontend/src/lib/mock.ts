@@ -1,6 +1,6 @@
 import { eachDayOfInterval, getDay, parseISO } from 'date-fns'
-import type { Shift } from '@/lib/dto'
-import { iso } from '@/lib/dates'
+import type { Shift } from './dto'
+import { iso } from './dates'
 
 /** Dev-only demo friends; their shifts are generated locally and never hit the server. */
 export const USE_MOCK_FRIENDS = import.meta.env.DEV

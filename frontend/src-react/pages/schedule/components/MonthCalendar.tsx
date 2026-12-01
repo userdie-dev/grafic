@@ -1,12 +1,45 @@
-﻿import { Calendar } from "@heroui/react";
-import { getLocalTimeZone, today, type DateValue } from "@internationalized/date";
+﻿import { Button, Calendar, ToggleButton } from "@heroui/react";
+import {
+  getLocalTimeZone,
+  today,
+  type CalendarDate,
+} from "@internationalized/date";
 import { useState } from "react";
 import { I18nProvider } from "react-aria-components";
+import { commonFreeWindows } from "../../../../src/lib/freeHours";
+import { holidayName } from "../../../../src/lib/holidays";
+import {
+  useGetFreeDays,
+  useGetFreeHours,
+  useSettingsActions,
+} from "../../settings/store/settings.hooks";
+import { useCalendarSchedule } from "../store/calendar.hooks";
+import DayChart from "./DayChart";
 
-export default function MonthCalendar() {
+export default function MonthCalendar({
+  onSelectDate,
+}: {
+  onSelectDate: (date: string) => void;
+}) {
   const currentDate = today(getLocalTimeZone());
-  const [focusedDate, setFocusedDate] = useState<DateValue>(currentDate);
-  const isCurrentMonth = focusedDate.year === currentDate.year && focusedDate.month === currentDate.month;
+  const [focusedDate, setFocusedDate] = useState<CalendarDate>(currentDate);
+  const [selectedDate, setSelectedDate] = useState<CalendarDate>(currentDate);
+  const [chartDate, setChartDate] = useState<string | null>(null);
+  const showFreeDays = useGetFreeDays();
+  const showFreeHours = useGetFreeHours();
+  const monthStart = focusedDate.set({ day: 1 });
+  const monthEnd = monthStart.add({ months: 1 }).subtract({ days: 1 });
+  const { entries, loaded, peopleCount, isError } = useCalendarSchedule(
+    monthStart.toString(),
+    monthEnd.toString(),
+  );
+  const isCurrentMonth =
+    focusedDate.year === currentDate.year &&
+    focusedDate.month === currentDate.month;
+
+  const freeDays = useGetFreeDays();
+  const freeHours = useGetFreeHours();
+  const { setFreeDays, setFreeHours } = useSettingsActions();
 
   return (
     <I18nProvider locale="ru-RU">
@@ -16,6 +49,10 @@ export default function MonthCalendar() {
         firstDayOfWeek="mon"
         focusedValue={focusedDate}
         onFocusChange={setFocusedDate}
+        value={selectedDate}
+        onChange={(date) => {
+          if (date) setSelectedDate(date);
+        }}
       >
         <Calendar.Header className="schedule-calendar__header">
           <Calendar.NavButton slot="previous" aria-label="Предыдущий месяц" />
@@ -34,14 +71,75 @@ export default function MonthCalendar() {
             {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
           </Calendar.GridHeader>
           <Calendar.GridBody>
-            {(date) => (
-              <Calendar.Cell date={date}>
-                <span className="schedule-calendar__day">{date.day}</span>
-              </Calendar.Cell>
-            )}
+            {(date) => {
+              const key = date.toString();
+              const dayEntries = entries.filter(
+                (entry) => entry.shift.date === key,
+              );
+              const holiday = holidayName(key);
+              const common = loaded && peopleCount >= 2;
+              const freeDay = common && showFreeDays && dayEntries.length === 0;
+              const freeHours =
+                common &&
+                showFreeHours &&
+                dayEntries.length > 0 &&
+                commonFreeWindows(dayEntries.map((entry) => entry.shift))
+                  .length > 0;
+              return (
+                <Calendar.Cell
+                  date={date}
+                  onClick={() => setChartDate(key)}
+                  className={[
+                    holiday && "schedule-calendar__holiday",
+                    freeDay && "schedule-calendar__free-day",
+                    freeHours && "schedule-calendar__free-hours",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <span className="schedule-calendar__day" title={holiday}>
+                    {date.day}
+                  </span>
+                </Calendar.Cell>
+              );
+            }}
           </Calendar.GridBody>
         </Calendar.Grid>
       </Calendar>
+
+      <div className="flex gap-2 my-2 justify-between">
+        <ToggleButton
+          className="w-full"
+          isSelected={freeDays}
+          onChange={setFreeDays}
+        >
+          Свободные дни
+        </ToggleButton>
+
+        <ToggleButton
+          className="w-full"
+          isSelected={freeHours}
+          onChange={setFreeHours}
+        >
+          Свободные часы
+        </ToggleButton>
+      </div>
+
+      <Button
+        className="w-full"
+        onPress={() => onSelectDate(selectedDate.toString())}
+      >
+        + Добавить смену
+      </Button>
+
+      {chartDate && (
+        <DayChart
+          key={chartDate}
+          date={chartDate}
+          entries={entries.filter((entry) => entry.shift.date === chartDate)}
+          onClose={() => setChartDate(null)}
+        />
+      )}
     </I18nProvider>
   );
 }

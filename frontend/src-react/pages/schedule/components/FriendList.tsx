@@ -7,6 +7,7 @@ import FriendItem from "./FriendItem";
 import { useFriendsActions, useGetFriends } from "../store/friends.hooks";
 import { useState } from "react";
 import FriendModal from "./FriendModal";
+import { demoFriendShifts, isDemoFriend } from "../store/demo-friends";
 
 export default function FriendList() {
   const friends = useGetFriends();
@@ -21,6 +22,12 @@ export default function FriendList() {
   const selectedFriend = friends.find((friend) => friend.id === selectedId);
 
   async function removeFriend(ownerId: string) {
+    if (isDemoFriend(ownerId)) {
+      deleteFriend(ownerId);
+      setSelectedId(null);
+      toast.success("Друг удалён");
+      return;
+    }
     setIsDeleting(true);
     const result = await subscriptions.refetch();
     if (result.isError) {
@@ -67,7 +74,16 @@ export default function FriendList() {
             <Modal.Body className="pt-6">
               <ul aria-label="Список друзей" className="flex flex-col gap-2">
                 {friends.map((friend) => (
-                  <FriendItem key={friend.id} friend={friend} shifts={schedules.data?.find((item) => item.ownerId === friend.id)?.shifts} isLoading={schedules.isLoading} isError={schedules.isError} onSelect={() => setSelectedId(friend.id)} />
+                  <FriendItem
+                    key={friend.id}
+                    friend={friend}
+                    shifts={isDemoFriend(friend.id)
+                      ? demoFriendShifts(friend.id, format(today, "yyyy-MM-dd"), format(addDays(today, 29), "yyyy-MM-dd"))
+                      : schedules.data?.find((item) => item.ownerId === friend.id)?.shifts}
+                    isLoading={!isDemoFriend(friend.id) && schedules.isLoading}
+                    isError={!isDemoFriend(friend.id) && schedules.isError}
+                    onSelect={() => setSelectedId(friend.id)}
+                  />
                 ))}
               </ul>
             </Modal.Body>
