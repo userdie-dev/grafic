@@ -1,22 +1,16 @@
 import { RouterProvider } from "react-router";
 import { router } from "./router/router";
-import { useEffect } from "react";
-import { useGetTheme } from "@/pages/settings/store/settings.hooks";
+import { useInitializeDevice } from "./hooks/useInitializeDevice";
+import { useApplyTheme } from "./hooks/useApplyTheme";
+import { DeviceConnectingScreen } from "./components/DeviceConnectingScreen";
 
 export default function App() {
-  const theme = useGetTheme();
+  const isConnecting = useInitializeDevice();
+  useApplyTheme();
 
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const dark = theme === "dark" || (theme === "system" && media.matches);
-      document.documentElement.classList.toggle("dark", dark);
-      document.documentElement.style.colorScheme = dark ? "dark" : "light";
-    };
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, [theme]);
+  if (isConnecting) {
+    return <DeviceConnectingScreen />;
+  }
 
   return <RouterProvider router={router} />;
 }

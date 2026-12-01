@@ -1,5 +1,5 @@
 import { ColorSwatch } from "@heroui/react";
-import { siDiscord, siSteam, siTelegram, siVk, siWhatsapp } from "simple-icons/icons";
+import { siDiscord, siSteam, siTelegram, siVk, siWhatsapp } from "simple-icons";
 import type { Friend, SocialLink } from "../store/types";
 
 export const platformLabels: Record<SocialLink["platform"], string> = {
