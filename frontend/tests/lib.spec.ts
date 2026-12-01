@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { WEEKDAYS, gridRange, iso, monthGrid } from '@/lib/dates'
-import { MOCK_FRIENDS, mockShifts } from '@/lib/mock'
-import { BUILTIN_PRESETS, describe as describePreset, works, type Preset } from '@/lib/presets'
-import { freeDays } from '@/lib/commonOff'
-import { commonFreeWindows } from '@/lib/freeHours'
-import { deviceTimeZone, holidayAt, holidayName, zonedIso } from '@/lib/holidays'
-import { cn } from '@/lib/utils'
+import { WEEKDAYS, gridRange, iso, monthGrid } from '../src/lib/dates'
+import { MOCK_FRIENDS, mockShifts } from '../src/lib/mock'
+import { BUILTIN_PRESETS, describe as describePreset, works, type Preset } from '../src/lib/presets'
+import { freeDays } from '../src/lib/commonOff'
+import { commonFreeWindows } from '../src/lib/freeHours'
+import { deviceTimeZone, holidayAt, holidayName, zonedIso } from '../src/lib/holidays'
+import { cn } from '../src/lib/utils'
 
 describe('dates', () => {
   it('formats iso dates', () => expect(iso(new Date(2030, 0, 5))).toBe('2030-01-05'))

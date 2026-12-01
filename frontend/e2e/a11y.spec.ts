@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { dayCell, expect, test } from './fixtures'
+import { expect, test } from './fixtures'
 
 // only serious/critical violations fail the build; minor ones are reported but tolerated
 const scan = async (page: Parameters<typeof AxeBuilder>[0]['page']) => {
@@ -9,7 +9,7 @@ const scan = async (page: Parameters<typeof AxeBuilder>[0]['page']) => {
 }
 
 test('calendar page has no serious accessibility violations', async ({ app }) => {
-  await expect(app.locator('[data-slot="calendar-heading"]')).toBeVisible()
+  await expect(app.getByRole('grid', { name: 'Календарь расписания' })).toBeVisible()
   expect(await scan(app)).toEqual([])
 })
 
@@ -26,7 +26,7 @@ test('settings page has no serious accessibility violations', async ({ app }) =>
 })
 
 test('day drawer has no serious accessibility violations', async ({ app }) => {
-  await dayCell(app, '2026-03-10').click()
+  await app.locator('.calendar__cell[data-today=true]').click()
   await expect(app.getByRole('dialog')).toBeVisible()
   expect(await scan(app)).toEqual([])
 })

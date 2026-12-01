@@ -1,88 +1,68 @@
-import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-vi.mock('@/lib/api', () => ({ registerDevice: vi.fn(), setToken: vi.fn() }))
-
-import { registerDevice, setToken } from '@/lib/api'
-import { usePresetsStore } from '@/stores/presets'
-import { useScheduleStore } from '@/stores/schedule'
-
-const device = { userId: 'u1', token: 'tok', shareCode: 'ABC234' }
+import { beforeEach, expect, it } from "vitest";
+import { useGroupsStore } from "@/pages/groups/store/groups.store";
+import { usePresetsStore } from "@/pages/presets/store/presets.store";
+import { useFriendsStore } from "@/pages/schedule/store/friends.store";
+import { useSettingsStore } from "@/pages/settings/store/settings.store";
+import { useDeviceStore } from "@/app/store/device.store";
 
 beforeEach(() => {
-  setActivePinia(createPinia())
-  vi.clearAllMocks()
-})
-
-describe('schedule store', () => {
-  it('starts without a device on the current month', () => {
-    const s = useScheduleStore()
-    expect(s.state.device).toBeNull()
-    expect(s.month.getMonth()).toBe(new Date().getMonth())
-    expect(setToken).not.toHaveBeenCalled()
-  })
-
-  it('restores the token from a persisted device', () => {
-    localStorage.setItem('grafic.store', JSON.stringify({ device, month: '2030-01-15', labels: {}, hidden: [] }))
-    const s = useScheduleStore()
-    expect(setToken).toHaveBeenCalledWith('tok')
-    expect(s.month.getFullYear()).toBe(2030)
-  })
-
-  it('registers the device once', async () => {
-    vi.mocked(registerDevice).mockResolvedValue(device)
-    const s = useScheduleStore()
-    await s.ensureDevice()
-    expect(s.state.device).toEqual(device)
-    expect(setToken).toHaveBeenCalledWith('tok')
-    await s.ensureDevice()
-    expect(registerDevice).toHaveBeenCalledTimes(1)
-  })
-
-  it('shifts months', () => {
-    const s = useScheduleStore()
-    s.state.month = '2030-01-31'
-    s.shiftMonth(1)
-    expect(s.state.month).toBe('2030-02-28')
-    s.shiftMonth(-2)
-    expect(s.state.month).toBe('2029-12-28')
-  })
-
-  it('toggles hidden people', () => {
-    const s = useScheduleStore()
-    s.toggle('a')
-    s.toggle('b')
-    expect(s.state.hidden).toEqual(['a', 'b'])
-    s.toggle('a')
-    expect(s.state.hidden).toEqual(['b'])
-  })
-
-  it('renames friends', () => {
-    const s = useScheduleStore()
-    s.rename('o1', 'Аня')
-    expect(s.state.labels).toEqual({ o1: 'Аня' })
-  })
-
-  it('updates the share code only when a device exists', () => {
-    const s = useScheduleStore()
-    s.setShareCode('NEW222')
-    expect(s.state.device).toBeNull()
-    s.state.device = { ...device }
-    s.setShareCode('NEW222')
-    expect(s.state.device.shareCode).toBe('NEW222')
-  })
-})
-
-describe('presets store', () => {
-  it('lists built-in presets and adds / removes custom ones', () => {
-    vi.spyOn(Date, 'now').mockReturnValue(1000)
-    const p = usePresetsStore()
-    const builtin = p.all.length
-    const created = p.add({ label: 'X', hint: '', rule: { type: 'cycle', work: 1, off: 1 }, day: ['08:00', '16:00'], night: ['20:00', '04:00'] })
-    expect(created).toMatchObject({ id: 'custom-rs', custom: true, label: 'X' })
-    expect(p.all).toHaveLength(builtin + 1)
-    p.remove(created.id)
-    expect(p.all).toHaveLength(builtin)
-    vi.restoreAllMocks()
-  })
-})
+  useGroupsStore.setState({ groups: [] });
+  usePresetsStore.setState({ presets: [] });
+  useFriendsStore.setState({ friends: [] });
+  useSettingsStore.setState({ theme: "dark", freeDays: true, freeHours: true });
+  useDeviceStore.setState({ device: null });
+});
+it("creates, edits, restores and deletes groups independently", async () => {
+  const actions = useGroupsStore.getState().actions;
+  actions.addGroup({ title: "Работа", color: "#F43F5E", users: ["anna"] });
+  actions.addGroup({ title: "Дом", color: "#3B82F6", users: [] });
+  const [first, second] = useGroupsStore.getState().groups;
+  expect(first!.id).not.toBe(second!.id);
+  actions.editGroup({ ...first!, title: "Коллеги" });
+  await useGroupsStore.persist.rehydrate();
+  expect(useGroupsStore.getState().actions.getGroupById(first!.id).title).toBe("Коллеги");
+  expect(actions.getGroupById(second!.id)).toEqual(second);
+  actions.deleteGroup(first!.id);
+  expect(useGroupsStore.getState().groups).toEqual([second]);
+  expect(() => actions.getGroupById(first!.id)).toThrow("Группа не найдена");
+});
+it("persists preset edits and deletion", async () => {
+  const actions = usePresetsStore.getState().actions;
+  const data = { label: "Смена", hint: "", rule: { type: "once" as const }, day: ["09:00", "18:00"] as [string, string], night: ["22:00", "06:00"] as [string, string] };
+  actions.addPreset(data);
+  actions.addPreset({ ...data, label: "Другой" });
+  const [first, second] = usePresetsStore.getState().presets;
+  actions.editPreset({ ...first!, label: "Новый" });
+  await usePresetsStore.persist.rehydrate();
+  expect(actions.getPresetById(first!.id).label).toBe("Новый");
+  expect(actions.getPresetById(second!.id)).toEqual(second);
+  actions.deletePreset(first!.id);
+  expect(usePresetsStore.getState().presets).toEqual([second]);
+  expect(() => actions.getPresetById(first!.id)).toThrow("Пресет не найден");
+});
+it("updates friend metadata and preserves other friends", async () => {
+  const actions = useFriendsStore.getState().actions;
+  const friend = { id: "anna", name: "Анна", color: "#F43F5E" };
+  actions.addFriend(friend);
+  actions.addFriend({ ...friend, id: "ivan" });
+  actions.editFriend({ ...friend, name: "Аня", socialLinks: [{ id: "tg", platform: "telegram", url: "https://t.me/anna" }] });
+  await useFriendsStore.persist.rehydrate();
+  expect(actions.getFriendById("anna").name).toBe("Аня");
+  expect(actions.getFriendById("anna").socialLinks).toHaveLength(1);
+  actions.deleteFriend("anna");
+  expect(useFriendsStore.getState().friends.map((item) => item.id)).toEqual(["ivan"]);
+  expect(() => actions.getFriendById("anna")).toThrow("Друг не найден");
+});
+it("restores settings and device without serializing actions", async () => {
+  const actions = useSettingsStore.getState().actions;
+  actions.setTheme("light");
+  actions.setFreeDays(false);
+  actions.setFreeHours(false);
+  const device = { userId: "me", token: "token", shareCode: "ABC123" };
+  useDeviceStore.getState().actions.setDevice(device);
+  await useSettingsStore.persist.rehydrate();
+  await useDeviceStore.persist.rehydrate();
+  expect(useSettingsStore.getState()).toMatchObject({ theme: "light", freeDays: false, freeHours: false });
+  expect(useDeviceStore.getState().device).toEqual(device);
+  expect(JSON.parse(localStorage.getItem("settings-store")!).state.actions).toBeUndefined();
+});

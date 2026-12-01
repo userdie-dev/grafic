@@ -105,7 +105,7 @@ export default function DayChart({ date, entries, onDateChange, onClose }: DayCh
               <X size={24} />
             </Drawer.CloseTrigger>
             <Drawer.Body className="day-chart-body">
-              <div className="flex flex-wrap gap-2" aria-label="Люди на диаграмме">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Люди на диаграмме">
                 {people.map((person) => (
                   <ToggleButton
                     key={person.personId}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { toLocalShift, toUtcInput } from '@/lib/tz'
+import { toLocalShift, toUtcInput } from '../src/lib/tz'
 
 describe('UTC <-> local shifts', () => {
   it('round-trips a shift, including an overnight one', () => {

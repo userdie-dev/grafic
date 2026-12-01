@@ -1,11 +1,11 @@
 import fc from 'fast-check'
 import { addDays, getDay, getDaysInMonth, parseISO } from 'date-fns'
 import { afterAll, describe, expect, it } from 'vitest'
-import { freeDays } from '@/lib/commonOff'
-import { iso, monthGrid } from '@/lib/dates'
-import { isNightShift } from '@/lib/night'
-import { BUILTIN_PRESETS, works } from '@/lib/presets'
-import { toLocalShift, toUtcInput } from '@/lib/tz'
+import { freeDays } from '../src/lib/commonOff'
+import { iso, monthGrid } from '../src/lib/dates'
+import { isNightShift } from '../src/lib/night'
+import { BUILTIN_PRESETS, works } from '../src/lib/presets'
+import { toLocalShift, toUtcInput } from '../src/lib/tz'
 
 const ZONES = ['UTC', 'Europe/Moscow', 'Asia/Vladivostok', 'America/New_York', 'Asia/Kathmandu', 'Australia/Lord_Howe', 'Pacific/Auckland']
 const originalTz = process.env.TZ

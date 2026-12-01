@@ -52,30 +52,3 @@ export const test = base.extend<Fixtures>({
 })
 
 export { expect }
-
-/** The month-grid cell for a YYYY-MM-DD date. */
-export const dayCell = (page: Page, isoDate: string) => page.locator(`[data-slot="calendar-cell-trigger"][data-value="${isoDate}"]`)
-
-export async function openDayList(page: Page, isoDate: string) {
-  await dayCell(page, isoDate).click()
-  await drawer(page).getByRole('tab', { name: 'Список' }).click()
-}
-
-/** Saves a 09:00–18:00 shift, optionally using the weekly preset. */
-export async function addDefaultShift(page: Page, isoDate: string, weekly = false) {
-  await openDayList(page, isoDate)
-  await page.getByRole('button', { name: 'Добавить смену' }).click()
-  if (weekly) {
-    await page.getByRole('combobox', { name: 'Тип графика' }).click()
-    await page.getByRole('option', { name: 'Пресет', exact: true }).click()
-    await page.getByRole('combobox', { name: 'Пресет', exact: true }).click()
-    await page.getByRole('option', { name: 'Обычный', exact: true }).click()
-  }
-  await page.getByRole('button', { name: 'Сохранить' }).click()
-}
-
-/** The open day/shift drawer. */
-export const drawer = (page: Page) => page.getByRole('dialog')
-
-/** Month title above the grid, e.g. "март 2026 г.". */
-export const monthTitle = (page: Page) => page.locator('[data-slot="calendar-heading"]')

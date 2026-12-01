@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["setup.ts", "ShiftModal.spec.tsx", "schemas.spec.ts", "stores.spec.ts", "calendar.spec.ts", "api.spec.ts", "app-hooks.spec.tsx", "device-adapter.spec.ts", "../env.d.ts"]
+}

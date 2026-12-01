@@ -4,10 +4,53 @@ test("сохраняет смену и отображает её после пе
   await app.getByRole("button", { name: "Добавить смену" }).click();
   await app.getByRole("button", { name: "Сохранить" }).click();
   await expect.poll(() => api.shiftsOf(api.users[0]!.id).length).toBe(1);
+  expect(api.shiftsOf(api.users[0]!.id)[0]).toMatchObject({ date: "2026-03-10", start: "09:00", end: "18:00" });
   await expect(app.getByText("09:00–18:00")).toHaveCount(0);
   await app.reload();
+  await expect(app.getByRole("img", { name: "Моя рабочая смена" })).toHaveCount(1);
   await app.locator(".calendar__cell[data-today=true]").click();
   await expect(app.getByText("Я: 09:00–18:00")).toHaveCount(0);
+});
+
+test("отмена не сохраняет смену", async ({ app, api }) => {
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await expect(app.getByRole("heading", { name: "Добавить смену — 10.03.2026" })).toBeVisible();
+  await app.getByRole("button", { name: "Отмена", exact: true }).click();
+  await expect(app.getByRole("dialog")).toHaveCount(0);
+  expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);
+});
+
+test("оставляет форму при ошибке и сохраняет заметку после повторной попытки", async ({ app, api }) => {
+  let fail = true;
+  await app.route("http://localhost:3000/me/shifts", async (route) => {
+    if (route.request().method() === "PUT" && fail) {
+      await route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, json: { message: "Unavailable" } });
+    } else {
+      await route.fallback();
+    }
+  });
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await app.getByLabel("Заметка", { exact: true }).fill("Ночная смена");
+  await app.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(app.getByRole("alert")).toHaveText("Не удалось сохранить смены. Попробуйте ещё раз.");
+  await expect(app.getByRole("dialog")).toBeVisible();
+  expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);
+  fail = false;
+  await app.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(app.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => api.shiftsOf(api.users[0]!.id)[0]?.note).toBe("Ночная смена");
+});
+
+test("еженедельный пресет сохраняет смены через семь дней", async ({ app, api }) => {
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await app.getByRole("button", { name: "Тип графика" }).click();
+  await app.getByRole("option", { name: "Пресет", exact: true }).click();
+  await app.getByRole("button", { name: "Один раз Пресет", exact: true }).click();
+  await app.getByRole("option", { name: "Обычный", exact: true }).click();
+  await app.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect.poll(() => api.shiftsOf(api.users[0]!.id).length).toBe(53);
+  const dates = api.shiftsOf(api.users[0]!.id).map((shift) => Date.parse(shift.date)).sort((a, b) => a - b);
+  dates.slice(1).forEach((date, index) => expect(date - dates[index]!).toBe(7 * 86400000));
 });
 
 test("открывает диаграмму выбранного дня и отмечает праздник", async ({ app }) => {
@@ -59,9 +102,8 @@ test("учитывает настройки общих свободных дне
   await app.reload();
   await expect(app.locator(".schedule-calendar__free-day").first()).toBeVisible();
   await expect(app.locator(".schedule-calendar__free-hours")).toHaveCount(1);
-  await app.getByRole("link", { name: "Настройки" }).click();
-  await app.getByRole("switch", { name: "Общие свободные дни" }).click();
-  await app.getByRole("switch", { name: "Общие свободные часы" }).click();
+  await app.getByRole("button", { name: "Свободные дни", exact: true }).click();
+  await app.getByRole("button", { name: "Свободные часы", exact: true }).click();
   await app.getByRole("link", { name: "Календарь" }).click();
   await expect(app.locator(".schedule-calendar__free-day")).toHaveCount(0);
   await expect(app.locator(".schedule-calendar__free-hours")).toHaveCount(0);

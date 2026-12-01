@@ -1,19 +1,7 @@
-import { afterEach, vi } from 'vitest'
-
-// happy-dom has no canvas, so ECharts cannot render here. The stub keeps the option
-// observable in unit tests; the real chart is verified in the browser.
-vi.mock('vue-echarts', () => ({
-  default: {
-    name: 'VChart',
-    props: {
-      option: { type: Object, default: null },
-      autoresize: { type: Boolean, default: false },
-    },
-    template: '<div data-vchart />',
-  },
-}))
-
+import { afterEach, vi } from "vitest";
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 afterEach(() => {
-  localStorage.clear()
-  vi.useRealTimers()
-})
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});

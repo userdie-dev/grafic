@@ -20,12 +20,13 @@ export default function Navbar() {
     <nav className="w-full">
       <ul className="flex gap-4 justify-between">
         {routes.map((route) => (
-          <RouteItem
-            key={route.path}
-            title={route.title}
-            path={route.path}
-            icon={route.icon}
-          />
+          <li key={route.path}>
+            <RouteItem
+              title={route.title}
+              path={route.path}
+              icon={route.icon}
+            />
+          </li>
         ))}
       </ul>
     </nav>
