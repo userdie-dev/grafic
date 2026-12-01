@@ -89,10 +89,18 @@
 .schedule-calendar__work {
   width: 0.375rem;
   height: 0.375rem;
-  margin-left: calc((1.75rem - 0.375rem) / 2);
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--accent);
+}
+
+.schedule-calendar__markers {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.125rem;
 }
 
 .schedule-calendar .calendar__cell[data-today="true"] .schedule-calendar__day {

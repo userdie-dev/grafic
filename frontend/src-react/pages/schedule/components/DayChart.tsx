@@ -5,7 +5,7 @@ import { scaleBand } from "@tanstack/charts/scales/band";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { addDays, format, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { shiftSegments } from "../../../../src/lib/dayTimeline";
 import type { ScheduleEntry } from "../store/calendar.hooks";
@@ -80,8 +80,8 @@ export default function DayChart({ date, entries, onDateChange, onClose }: DayCh
       <Drawer.Backdrop>
         <Drawer.Content placement="bottom" className="day-chart-drawer">
           <Drawer.Dialog className="day-chart-dialog">
-            <Drawer.Header>
-              <div className="flex items-center justify-between gap-2 pr-10">
+            <Drawer.Header className="mb-6">
+              <div className="flex items-center justify-between gap-2 pr-14">
                 <Button
                   isIconOnly
                   variant="tertiary"
@@ -101,7 +101,9 @@ export default function DayChart({ date, entries, onDateChange, onClose }: DayCh
                 </Button>
               </div>
             </Drawer.Header>
-            <Drawer.CloseTrigger />
+            <Drawer.CloseTrigger className="!size-11" aria-label="Закрыть диаграмму смен">
+              <X size={24} />
+            </Drawer.CloseTrigger>
             <Drawer.Body className="day-chart-body">
               <div className="flex flex-wrap gap-2" aria-label="Люди на диаграмме">
                 {people.map((person) => (

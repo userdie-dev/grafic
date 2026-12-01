@@ -8,8 +8,20 @@ body,
 }
 
 :root {
-  --text-primary: light-dark(oklch(0.66 0.14 275), oklch(0.72 0.13 275));
+  --text-primary: light-dark(oklch(0.52 0.14 275), oklch(0.72 0.13 275));
   --text-secondary: light-dark(oklch(0.58 0.03 265), oklch(0.68 0 0));
+}
+
+:root:not(.dark) {
+  --background: oklch(0.92 0.008 265);
+  --surface: oklch(0.96 0.006 265);
+  --surface-secondary: oklch(0.92 0.008 265);
+  --surface-tertiary: oklch(0.89 0.008 265);
+  --overlay: oklch(0.96 0.006 265);
+  --default: oklch(0.89 0.008 265);
+  --field-background: oklch(0.98 0.004 265);
+  --border: oklch(0.84 0.008 265);
+  --separator: oklch(0.87 0.008 265);
 }
 
 @utility text-primary {

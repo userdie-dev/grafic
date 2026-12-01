@@ -6,7 +6,9 @@ import {
   type CalendarDate,
 } from "@internationalized/date";
 import { useState } from "react";
+import { UsersRound } from "lucide-react";
 import { I18nProvider } from "react-aria-components";
+import { useGetGroups } from "../../groups/store/groups.hooks";
 import { commonFreeWindows } from "../../../../src/lib/freeHours";
 import { holidayName } from "../../../../src/lib/holidays";
 import {
@@ -28,6 +30,8 @@ export default function MonthCalendar({
   const [chartDate, setChartDate] = useState<string | null>(null);
   const showFreeDays = useGetFreeDays();
   const showFreeHours = useGetFreeHours();
+  const groups = useGetGroups();
+  const groupedFriends = new Set(groups.flatMap((group) => group.users));
   const monthStart = focusedDate.set({ day: 1 });
   const monthEnd = monthStart.add({ months: 1 }).subtract({ days: 1 });
   const { entries, loaded, peopleCount, isError } = useCalendarSchedule(
@@ -79,6 +83,12 @@ export default function MonthCalendar({
               );
               const holiday = holidayName(key);
               const working = dayEntries.some((entry) => entry.personId === "me");
+              const workingFriends = Array.from(new Map(dayEntries
+                .filter((entry) => entry.personId !== "me" && !groupedFriends.has(entry.personId))
+                .map((entry) => [entry.personId, entry])).values());
+              const workingGroups = groups.filter((group) => dayEntries.some(
+                (entry) => entry.personId !== "me" && group.users.includes(entry.personId),
+              ));
               const common = loaded && peopleCount >= 2;
               const freeDay = common && showFreeDays && dayEntries.length === 0;
               const freeHours =
@@ -102,9 +112,26 @@ export default function MonthCalendar({
                   <span className="schedule-calendar__day" title={holiday}>
                     {date.day}
                   </span>
-                  {working && (
-                    <span className="schedule-calendar__work" role="img" aria-label="Моя рабочая смена" />
-                  )}
+                  <span className="schedule-calendar__markers">
+                    {working && (
+                      <span className="schedule-calendar__work" role="img" aria-label="Моя рабочая смена" title="Моя рабочая смена" />
+                    )}
+                    {workingFriends.map((friend) => (
+                      <span
+                        key={friend.personId}
+                        className="schedule-calendar__work"
+                        style={{ background: friend.color }}
+                        role="img"
+                        aria-label={`Работает: ${friend.name}`}
+                        title={friend.name}
+                      />
+                    ))}
+                    {workingGroups.map((group) => (
+                      <span key={group.id} role="img" aria-label={`Работает группа: ${group.title}`} title={group.title}>
+                        <UsersRound size={14} style={{ color: group.color }} aria-hidden="true" />
+                      </span>
+                    ))}
+                  </span>
                 </Calendar.Cell>
               );
             }}
