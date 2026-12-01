@@ -2,7 +2,7 @@ import { computed, watch } from 'vue'
 import { addDays, format, parseISO, set, subDays } from 'date-fns'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { useQueries, useQuery } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 import { api } from '@/lib/api'
 import { freeDays } from '@/lib/commonOff'
 import { iso } from '@/lib/dates'
@@ -65,31 +65,8 @@ export function useCommonOffNotify() {
     queryFn: () => api.myShifts(from, to),
     enabled,
   })
-  const friends = useQueries({
-    queries: computed(() =>
-      (subs.data.value ?? []).map((s) => ({
-        queryKey: ['shifts', s.ownerId, from, to],
-        queryFn: () => api.friendShifts(s.ownerId, from, to),
-        enabled: enabled.value,
-      })),
-    ),
+  const friends = useQuery({
+    queryKey: computed(() => ['friend-shifts', store.state.device?.userId, from, to]),
+    queryFn: () => api.friendShifts(from, to),
+    enabled,
   })
-
-  // null until every schedule has loaded: a partial picture would announce days off that are not shared
-  const days = computed(() => {
-    if (!enabled.value || !mine.data.value || !subs.data.value?.length) return null
-    const lists = [mine.data.value, ...friends.value.map((q) => q.data)]
-    if (lists.some((l) => !l)) return null
-    return freeDays(lists.flatMap((l) => l!.map((s) => s.date)), from, to)
-  })
-
-  watch(
-    [days, enabled],
-    ([d, on]) => {
-      if (!on) {
-        if (notificationsSupported()) void clearScheduled().catch(() => {})
-      } else if (d) void scheduleCommonOff(d).catch((e) => console.warn('schedule failed', e))
-    },
-    { immediate: true },
-  )
-}

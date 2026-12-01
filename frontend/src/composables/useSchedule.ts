@@ -1,8 +1,7 @@
-import { computed, onScopeDispose, reactive, watch } from 'vue'
-import { useEventSource } from '@vueuse/core'
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { computed, onScopeDispose, reactive } from 'vue'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { groupBy, uniq } from 'es-toolkit'
-import { api, eventsUrl } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { Shift, ShiftInput, Subscription } from '@/lib/dto'
 import { toLocalShift } from '@/lib/tz'
 import { addDays, parseISO } from 'date-fns'
@@ -64,15 +63,13 @@ export function useSchedule() {
 
   const subs = computed(() => subsQuery.data.value ?? [])
 
-  const friendQueries = useQueries({
-    queries: computed(() =>
-      subs.value.map((s) => ({
-        queryKey: ['shifts', s.ownerId, range.value.from, range.value.to],
-        queryFn: () => api.friendShifts(s.ownerId, padded.value.from, padded.value.to),
-        placeholderData: keepPreviousData,
-      })),
-    ),
+  const friendsQuery = useQuery({
+    queryKey: computed(() => ['friend-shifts', store.state.device?.userId, range.value.from, range.value.to]),
+    queryFn: () => api.friendShifts(padded.value.from, padded.value.to),
+    placeholderData: keepPreviousData,
+    enabled,
   })
+  const shiftsFor = (ownerId: string) => friendsQuery.data.value?.find((friend) => friend.ownerId === ownerId)?.shifts
 
   const mockPeople = USE_MOCK_FRIENDS
     ? MOCK_FRIENDS.map((f) => ({ id: f.id, name: store.state.labels[f.id] ?? f.name, subId: '' }))
@@ -127,7 +124,7 @@ export function useSchedule() {
   const byDate = computed(() => {
     const map: Record<string, Entry[]> = {}
     
-    people.value.forEach((p, i) => {
+    people.value.forEach((p) => {
       if (store.state.hidden.includes(p.id)) return
       
       if ('isGroup' in p && p.isGroup && 'memberIds' in p) {
@@ -136,7 +133,7 @@ export function useSchedule() {
         memberIds.forEach(memberId => {
           const memberIndex = subs.value.findIndex(s => s.ownerId === memberId)
           const list = memberIndex >= 0
-            ? (friendQueries.value[memberIndex]?.data ?? []).map(toLocalShift)
+            ? (shiftsFor(memberId) ?? []).map(toLocalShift)
             : memberId.startsWith('mock-')
               ? mockShifts(memberId, range.value.from, range.value.to)
               : []
@@ -158,7 +155,7 @@ export function useSchedule() {
             ? myShifts.value
             : p.id.startsWith('mock-')
               ? mockShifts(p.id, range.value.from, range.value.to)
-              : (friendQueries.value[i - 1]?.data ?? []).map(toLocalShift)
+              : (shiftsFor(p.id) ?? []).map(toLocalShift)
         
         for (const shift of list) {
           (map[shift.date] ??= []).push({ who: p.id, name: p.name, color: p.color, shift, isGroup: false })
@@ -173,7 +170,7 @@ export function useSchedule() {
   /** days of the shown grid when every visible person is off; empty until all their schedules have loaded */
   const commonOff = computed(() => {
     const visible = people.value.filter((p) => !store.state.hidden.includes(p.id))
-    const loaded = people.value.every((p, i) => p.id === ME || p.id.startsWith('mock-') || friendQueries.value[i - 1]?.data)
+    const loaded = subs.value.every((s) => shiftsFor(s.ownerId) !== undefined)
     if (!loaded || !mineLoaded.value) return []
     // with a single visible person every free day would be "common"
     if (visible.length < 2) return []
@@ -183,7 +180,7 @@ export function useSchedule() {
   /** days of the shown grid with at least one shared free hour for every visible person */
   const commonFreeDays = computed(() => {
     const visible = people.value.filter((p) => !store.state.hidden.includes(p.id))
-    const loaded = people.value.every((p, i) => p.id === ME || p.id.startsWith('mock-') || friendQueries.value[i - 1]?.data)
+    const loaded = subs.value.every((s) => shiftsFor(s.ownerId) !== undefined)
     if (!loaded || !mineLoaded.value) return []
     // an intersection needs at least two schedules
     if (visible.length < 2) return []
@@ -212,6 +209,7 @@ export function useSchedule() {
       qc.setQueryData<Subscription[]>(subscriptionsKey.value, (current) => [
         ...(current ?? []).filter((friend) => friend.ownerId !== sub.ownerId), sub,
       ])
+      void qc.invalidateQueries({ queryKey: ['friend-shifts'] })
       return qc.invalidateQueries({ queryKey: subscriptionsKey.value })
     },
   })
@@ -219,6 +217,7 @@ export function useSchedule() {
     mutationFn: api.unsubscribe,
     onSuccess: (_, subId) => {
       qc.setQueryData<Subscription[]>(subscriptionsKey.value, (current) => current?.filter((friend) => friend.id !== subId))
+      void qc.invalidateQueries({ queryKey: ['friend-shifts'] })
       return qc.invalidateQueries({ queryKey: subscriptionsKey.value })
     },
   })
@@ -272,7 +271,7 @@ export function useSchedule() {
   })
 }
 
-/** Registers the device and refetches a friend's shifts whenever the server pushes a change. Call once. */
+/** Registers the device and periodically refreshes friend schedules. Call once. */
 export function useScheduleSync() {
   const store = useScheduleStore()
   const local = useLocalShiftsStore()
@@ -293,66 +292,26 @@ export function useScheduleSync() {
     showAppToast(error instanceof Error ? error.message : 'Не удалось подключиться к серверу.', 'error')
   })
 
-  // The stream alone is a poor signal (webviews and proxies drop it while plain requests work),
-  // so after a stream error we ask the server directly and only then declare it unreachable.
-  let streamOpen = false
-  const probe = async () => {
+  const refresh = async () => {
+    if (!store.state.device) return
     try {
+      await qc.invalidateQueries({ queryKey: ['friend-shifts'], refetchType: 'active', throwOnError: true })
       await api.subscriptions()
       setConnection('online')
     } catch {
-      if (!streamOpen) setConnection('offline')
+      setConnection('offline')
     }
   }
-  // without a live stream, poll so the calendar still picks up changes
-  const poll = setInterval(() => {
-    flush()
-    if (streamOpen || !store.state.device) return
-    qc.invalidateQueries({ queryKey: ['shifts'] })
-    probe()
-  }, 30_000)
+  // Five minutes; refresh on reconnect as well as on the timer.
+  const poll = setInterval(() => { flush(); void refresh() }, 5 * 60_000)
+  const onOnline = () => { flush(); void refresh() }
+  window.addEventListener('online', onOnline)
+  void refresh()
   onScopeDispose(() => {
     clearInterval(poll)
+    window.removeEventListener('online', onOnline)
     window.removeEventListener('online', flush)
     window.removeEventListener('storage', local.reloadJournal)
     document.removeEventListener('visibilitychange', onVisible)
   })
-
-  const url = computed(() => (store.state.device ? eventsUrl(store.state.device.token) : undefined))
-  const { eventSource } = useEventSource(url, ['schedule.changed'], { autoReconnect: true })
-
-  // listen on the raw EventSource: `data` would swallow two identical payloads in a row
-  watch(
-    eventSource,
-    (es, _, onCleanup) => {
-      if (!es) return
-      // no 'connecting' here: the state starts as 'connecting', and resetting it on every
-      // stream reconnect made the label flicker between states
-      const onOpen = () => {
-        streamOpen = true
-        setConnection('online')
-      }
-      const onError = () => {
-        streamOpen = false
-        probe()
-      }
-      es.addEventListener('open', onOpen)
-      es.addEventListener('error', onError)
-      const handler = (e: Event) => {
-        try {
-          const { ownerId } = JSON.parse((e as MessageEvent).data)
-          qc.invalidateQueries({ queryKey: ['shifts', ownerId] })
-        } catch {
-          /* ignore malformed event */
-        }
-      }
-      es.addEventListener('schedule.changed', handler)
-      onCleanup(() => {
-        es.removeEventListener('schedule.changed', handler)
-        es.removeEventListener('open', onOpen)
-        es.removeEventListener('error', onError)
-      })
-    },
-    { immediate: true },
-  )
 }

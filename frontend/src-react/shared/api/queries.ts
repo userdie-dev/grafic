@@ -1,0 +1,93 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  deleteMyShift,
+  getFriendSchedules,
+  getMyShifts,
+  getSubscriptions,
+  regenerateShareCode,
+  registerDevice,
+  saveMyShifts,
+  subscribeToFriend,
+  unsubscribeFromFriend,
+} from "./api";
+import type { ShiftInput } from "./api.dto";
+
+export const FRIEND_SCHEDULE_REFRESH_MS = 5 * 60_000;
+
+export const useDeviceRegistration = () => useMutation({ mutationFn: registerDevice });
+
+export const useMyShifts = (
+  userId: string | undefined,
+  from?: string,
+  to?: string,
+) => useQuery({
+  queryKey: ["my-shifts", userId, from, to],
+  queryFn: () => getMyShifts(from, to),
+  enabled: !!userId,
+  placeholderData: keepPreviousData,
+});
+
+export const useSubscriptions = (userId: string | undefined) => useQuery({
+  queryKey: ["subscriptions", userId],
+  queryFn: getSubscriptions,
+  enabled: !!userId,
+});
+
+export const useFriendSchedules = (
+  userId: string | undefined,
+  from?: string,
+  to?: string,
+) => useQuery({
+  queryKey: ["friend-shifts", userId, from, to],
+  queryFn: () => getFriendSchedules(from, to),
+  enabled: !!userId,
+  placeholderData: keepPreviousData,
+  refetchInterval: FRIEND_SCHEDULE_REFRESH_MS,
+});
+
+export const useRegenerateShareCode = () => useMutation({
+  mutationFn: regenerateShareCode,
+});
+
+export const useSaveMyShifts = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (shifts: ShiftInput[]) => saveMyShifts(shifts),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-shifts"] }),
+  });
+};
+
+export const useDeleteMyShift = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteMyShift,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-shifts"] }),
+  });
+};
+
+export const useSubscribeToFriend = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: subscribeToFriend,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
+      void queryClient.invalidateQueries({ queryKey: ["friend-shifts"] });
+    },
+  });
+};
+
+export const useUnsubscribeFromFriend = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: unsubscribeFromFriend,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
+      void queryClient.invalidateQueries({ queryKey: ["friend-shifts"] });
+    },
+  });
+};

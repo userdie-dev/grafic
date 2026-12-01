@@ -87,10 +87,8 @@ const rows = await this.databaseService.getData();
 - `GET /subscriptions` - список подписок
 - `POST /subscriptions` - добавить друга по коду
 - `DELETE /subscriptions/:id` - удалить подписку
-- `GET /friends/:ownerId/shifts?from=&to=` - смены друга
+- `GET /friends/shifts?from=&to=` - смены друга
 
-### События (SSE)
-- `GET /events?token=...` - Server-Sent Events для live-обновлений
 
 ## Переменные окружения
 

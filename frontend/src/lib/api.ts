@@ -1,4 +1,4 @@
-import { API_URL, http, isApiUrlValid, setToken } from "@/app/config/axios";
+import { http, setToken } from "@/app/config/axios";
 import { toUtcInput } from "./tz";
 import type { Device, Shift, ShiftInput, Subscription } from "./dto";
 
@@ -45,10 +45,6 @@ export const api = {
   unsubscribe: (id: string) =>
     send<{ deleted: boolean }>("delete", `/subscriptions/${id}`),
 
-  friendShifts: (ownerId: string, from?: string, to?: string) =>
-    get<Shift[]>(`/friends/${ownerId}/shifts${range(from, to)}`),
+  friendShifts: (from?: string, to?: string) =>
+    get<(Subscription & { shifts: Shift[] })[]>(`/friends/shifts${range(from, to)}`),
 };
-
-/** SSE endpoint; EventSource cannot set headers, so the token goes in the query. */
-export const eventsUrl = (deviceToken: string) =>
-  isApiUrlValid ? `${API_URL}/events?token=${encodeURIComponent(deviceToken)}` : undefined;

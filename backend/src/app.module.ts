@@ -10,7 +10,6 @@ import { DevicesModule } from './devices/devices.module.js';
 import { Shift } from './entities/shift.entity.js';
 import { Subscription } from './entities/subscription.entity.js';
 import { User } from './entities/user.entity.js';
-import { EventsModule } from './events/events.module.js';
 import { ShiftsModule } from './shifts/shifts.module.js';
 import { SubscriptionsModule } from './subscriptions/subscriptions.module.js';
 
@@ -58,7 +57,6 @@ const getDatabaseConfig = () => {
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     DatabaseModule,
     DevicesModule,
-    EventsModule,
     ShiftsModule,
     SubscriptionsModule,
   ],

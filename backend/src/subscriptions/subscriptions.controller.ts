@@ -33,13 +33,12 @@ export class SubscriptionsController {
     return this.subs.unsubscribe(user, id);
   }
 
-  @Get('friends/:ownerId/shifts')
+  @Get('friends/shifts')
   friendShifts(
     @CurrentUser() user: User,
-    @Param('ownerId') ownerId: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
-    return this.subs.friendShifts(user, ownerId, from, to);
+    return this.subs.friendShifts(user, from, to);
   }
 }

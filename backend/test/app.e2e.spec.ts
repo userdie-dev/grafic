@@ -33,9 +33,9 @@ describe('API', () => {
       await http().get('/me/shifts?token[]=a').expect(401);
     });
 
-    it('accepts the token via ?token=', async () => {
+    it('rejects the token via ?token=', async () => {
       const d = await register();
-      await http().get(`/me/shifts?token=${d.token}`).expect(200);
+      await http().get(`/me/shifts?token=${d.token}`).expect(401);
     });
 
     it('regenerates the share code', async () => {
@@ -127,14 +127,35 @@ describe('API', () => {
       expect(list.body).toHaveLength(1);
 
       const shifts = await http()
-        .get(`/friends/${owner.userId}/shifts?from=2030-04-01&to=2030-04-30`)
+        .get('/friends/shifts?from=2030-04-01&to=2030-04-30')
         .set(auth(sub.token))
         .expect(200);
       expect(shifts.body).toHaveLength(1);
+      expect(shifts.body[0].ownerId).toBe(owner.userId);
+      expect(shifts.body[0].shifts).toHaveLength(1);
 
       await http().delete(`/subscriptions/${created.body.id}`).set(auth(sub.token)).expect(200, { deleted: true });
       await http().delete(`/subscriptions/${created.body.id}`).set(auth(sub.token)).expect(200, { deleted: false });
-      await http().get(`/friends/${owner.userId}/shifts`).set(auth(sub.token)).expect(403);
+      await http().get('/friends/shifts').set(auth(sub.token)).expect(200, []);
+    });
+
+    it('returns only subscribed schedules, including friends with no shifts', async () => {
+      const subscriber = await register();
+      const owner = await register();
+      const empty = await register();
+      const stranger = await register();
+      for (const friend of [owner, empty]) await http().post('/subscriptions').set(auth(subscriber.token)).send({ code: friend.shareCode }).expect(201);
+      for (const friend of [owner, stranger]) await http().put('/me/shifts').set(auth(friend.token)).send({ shifts: [
+        { date: '2031-01-01', start: '08:00', end: '16:00' },
+        { date: '2031-02-01', start: '08:00', end: '16:00' },
+      ] }).expect(200);
+      const result = await http().get('/friends/shifts?from=2031-01-01&to=2031-01-31').set(auth(subscriber.token)).expect(200);
+      expect(result.body).toHaveLength(2);
+      expect(result.body.find((f: any) => f.ownerId === owner.userId).shifts).toHaveLength(1);
+      expect(result.body.find((f: any) => f.ownerId === empty.userId).shifts).toEqual([]);
+      expect(result.body.some((f: any) => f.ownerId === stranger.userId)).toBe(false);
+      await http().get('/friends/shifts?from=bad').set(auth(subscriber.token)).expect(400);
+      await http().get('/friends/shifts').expect(401);
     });
 
     it('rejects unknown codes, self-subscription and bad bodies', async () => {
