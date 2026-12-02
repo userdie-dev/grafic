@@ -11,7 +11,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
-      <Toast.Provider placement="bottom" className="!bottom-20" />
+      <Toast.Provider placement="bottom" className="!bottom-28 !z-50" />
     </QueryClientProvider>
   </StrictMode>,
 )

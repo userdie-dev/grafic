@@ -1,21 +1,35 @@
 import { useState } from "react";
-import { Button, Modal, Typography } from "@heroui/react";
-import { Check, ChevronRight, Share2 } from "lucide-react";
-import { useAvailableIntegrations, useLinkIntegration } from "@/shared/api/queries";
-import { platformColors, platformLabels, SocialIcon } from "../../schedule/models/social-platform";
+import { Button, Input, Modal, Surface, Typography } from "@heroui/react";
+import { ChevronRight, Share2, X } from "lucide-react";
+import {
+  platformColors,
+  platformLabels,
+  SocialIcon,
+} from "../../schedule/models/social-platform";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
-import { cancelIntegration } from "../models/integrations";
-import { useGetIntegrationAccounts, useIntegrationsActions } from "../store/integrations/integrations.hooks";
+import {
+  useGetIntegrationAccounts,
+  useIntegrationsActions,
+} from "../store/integrations/integrations.hooks";
 import type { IntegrationPlatform } from "../store/integrations/types";
 
-const platforms: IntegrationPlatform[] = ["telegram", "vk", "discord", "steam", "whatsapp"];
+const platforms: IntegrationPlatform[] = [
+  "telegram",
+  "vk",
+  "discord",
+  "steam",
+  "whatsapp",
+];
 
 export default function IntegrationSettings() {
   const [isOpen, setIsOpen] = useState(false);
+  const [editingPlatform, setEditingPlatform] =
+    useState<IntegrationPlatform | null>(null);
+  const [drafts, setDrafts] = useState<
+    Partial<Record<IntegrationPlatform, string>>
+  >({});
   const accounts = useGetIntegrationAccounts();
   const { link, unlink } = useIntegrationsActions();
-  const availability = useAvailableIntegrations(isOpen);
-  const linking = useLinkIntegration(link);
 
   return (
     <>
@@ -29,60 +43,103 @@ export default function IntegrationSettings() {
           <ChevronRight className="size-5 text-muted" />
         </SettingsRow>
       </SettingsSection>
-      <Modal isOpen={isOpen} onOpenChange={setIsOpen}>
+      <Modal
+        isOpen={isOpen}
+        onOpenChange={(open) => {
+          setIsOpen(open);
+          if (!open) {
+            setEditingPlatform(null);
+            setDrafts({});
+          }
+        }}
+      >
         <Modal.Backdrop>
           <Modal.Container placement="center">
-            <Modal.Dialog>
-              <Modal.Header>
-                <Modal.Heading>Социальные сети</Modal.Heading>
+            <Modal.Dialog className="max-w-2xl">
+              <Modal.Header className="!flex !items-center !justify-start !text-start">
+                <Modal.Heading className="!m-0 !flex-none !text-start">Социальные сети</Modal.Heading>
+                <Modal.CloseTrigger
+                  className="!ms-auto !size-9"
+                  aria-label="Закрыть интеграции"
+                >
+                  <X size={20} />
+                </Modal.CloseTrigger>
               </Modal.Header>
               <Modal.Body className="flex flex-col gap-3 py-4">
-                {availability.isError && (
-                  <div role="alert" className="flex flex-col gap-2">
-                    <Typography>Не удалось загрузить доступные интеграции.</Typography>
-                  </div>
-                )}
                 {platforms.map((platform) => {
                   const account = accounts[platform];
-                  const enabled = availability.data?.includes(platform);
+                  const value = drafts[platform] ?? account?.accountId ?? "";
+                  const fieldLabel = platform === "whatsapp" ? "Телефон" : "ID";
                   return (
-                    <div key={platform} className="flex items-center gap-3 rounded-xl bg-default p-3">
-                      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${platformColors[platform]}`}>
+                    <Surface
+                      variant="secondary"
+                      key={platform}
+                      className="!rounded-2xl flex flex-wrap items-center gap-3 border border-default-200 p-4 shadow-sm"
+                    >
+                      <span
+                        className={`flex size-10 shrink-0 items-center justify-center rounded-full ${platformColors[platform]}`}
+                      >
                         <SocialIcon platform={platform} size={22} />
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <Typography weight="semibold">{platformLabels[platform]}</Typography>
-                        <Typography type="body-sm" className="break-words text-muted">
-                          {account?.displayName ?? (enabled ? "Не привязан" : "Пока недоступно")}
-                        </Typography>
-                        {account && (
-                          <Typography type="body-xs" className="flex items-center gap-1 text-success">
-                            <Check size={14} />
-                            Подтверждён
+                      <div className="min-w-36 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <Typography weight="semibold">
+                            {platformLabels[platform]}
                           </Typography>
-                        )}
+                          {!account && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              isDisabled={editingPlatform === platform && !value.trim()}
+                              onPress={() => {
+                                if (editingPlatform !== platform) {
+                                  setEditingPlatform(platform);
+                                  return;
+                                }
+                                link({
+                                  platform,
+                                  accountId: value.trim(),
+                                  displayName: value.trim(),
+                                });
+                                setEditingPlatform(null);
+                              }}
+                            >
+                              Привязать
+                            </Button>
+                          )}
+                          {account && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="tertiary"
+                              onPress={() => unlink(platform)}
+                            >
+                              Отвязать
+                            </Button>
+                          )}
+                        </div>
                       </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        aria-label={`${account ? "Отвязать" : "Привязать"} ${platformLabels[platform]}`}
-                        isDisabled={linking.isPending || (!account && !enabled)}
-                        onPress={() => account ? unlink(platform) : linking.mutate(platform)}
-                      >
-                        {account ? "Отвязать" : "Привязать"}
-                      </Button>
-                    </div>
+                      {!account && editingPlatform === platform && (
+                        <div className="w-full">
+                          <Input
+                            aria-label={`${platformLabels[platform]}: ${fieldLabel}`}
+                            value={value}
+                            placeholder={fieldLabel}
+                            variant="secondary"
+                            className="w-full"
+                            onChange={(event) =>
+                              setDrafts((current) => ({
+                                ...current,
+                                [platform]: event.target.value,
+                              }))
+                            }
+                          />
+                        </div>
+                      )}
+                    </Surface>
                   );
                 })}
-                {linking.isPending && (
-                  <div className="flex flex-col gap-2">
-                    <Typography role="status">Подтвердите аккаунт в открытом браузере…</Typography>
-                    <Button variant="secondary" onPress={() => void cancelIntegration()}>
-                      Отменить привязку
-                    </Button>
-                  </div>
-                )}
               </Modal.Body>
             </Modal.Dialog>
           </Modal.Container>
