@@ -80,9 +80,9 @@ export default function DayChart({ date, entries, onDateChange, onClose }: DayCh
       <Drawer.Backdrop>
         <Drawer.Content placement="bottom" className="day-chart-drawer">
           <Drawer.Dialog className="day-chart-dialog">
-            <Drawer.Header className="relative mb-3 pt-10">
+            <Drawer.Header className="relative mb-3 min-h-9 pr-12">
               <Drawer.CloseTrigger className="!end-0 !top-0 !size-9" aria-label="Закрыть диаграмму смен">
-                <X size={24} />
+                <X size={24} className="text-danger" />
               </Drawer.CloseTrigger>
               <div className="mx-auto flex items-center justify-center gap-4">
                 <Button
