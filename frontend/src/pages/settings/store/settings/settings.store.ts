@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { SettingsStore } from "./types";
+import type { SettingsState, SettingsStore } from "./types";
 
 export const useSettingsStore = create<SettingsStore>()(
   persist(
@@ -21,6 +21,16 @@ export const useSettingsStore = create<SettingsStore>()(
         freeDays,
         freeHours,
       }),
+      merge: (persistedState, currentState) => {
+        const saved = persistedState as Partial<SettingsState> | undefined;
+
+        return {
+          ...currentState,
+          theme: saved?.theme ?? currentState.theme,
+          freeDays: saved?.freeDays ?? currentState.freeDays,
+          freeHours: saved?.freeHours ?? currentState.freeHours,
+        };
+      },
     },
   ),
 );

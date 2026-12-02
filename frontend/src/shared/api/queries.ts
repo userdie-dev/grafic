@@ -18,10 +18,28 @@ import {
   unsubscribeFromFriend,
 } from "./api";
 import type { ShiftInput } from "./api.dto";
+import { getAvailableIntegrations, linkIntegration } from "@/pages/settings/models/integrations";
 
 export const FRIEND_SCHEDULE_REFRESH_MS = 5 * 60_000;
 
 export const useDeviceRegistration = () => useMutation({ mutationFn: registerDevice });
+
+export const useAvailableIntegrations = (enabled: boolean) => useQuery({
+  queryKey: ["local-integration-availability"],
+  queryFn: getAvailableIntegrations,
+  enabled,
+});
+
+export const useLinkIntegration = (
+  onSuccess: (account: Awaited<ReturnType<typeof linkIntegration>>) => void,
+) => useMutation({
+  mutationFn: linkIntegration,
+  onSuccess: (account) => {
+    onSuccess(account);
+    toast.success("Аккаунт подтверждён и привязан");
+  },
+  onError: () => toast.danger("Привязка не завершена. Попробуйте ещё раз."),
+});
 
 export const useMyShifts = (
   userId: string | undefined,

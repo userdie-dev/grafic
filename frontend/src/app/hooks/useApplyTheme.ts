@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useGetTheme } from "@/pages/settings/store/settings.hooks";
+import { useGetTheme } from "@/pages/settings/store/settings/settings.hooks";
 
 export function useApplyTheme() {
   const theme = useGetTheme();

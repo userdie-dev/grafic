@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useInitializeDevice } from "@/app/hooks/useInitializeDevice";
 import { useApplyTheme } from "@/app/hooks/useApplyTheme";
 import { useDeviceStore } from "@/app/store/device.store";
-import { useSettingsStore } from "@/pages/settings/store/settings.store";
+import { useSettingsStore } from "@/pages/settings/store/settings/settings.store";
 
 const mocks = vi.hoisted(() => ({ register: vi.fn(), danger: vi.fn() }));
 vi.mock("@/app/adapters/device.adapter", () => ({ registerDeviceForPlatform: mocks.register }));

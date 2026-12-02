@@ -15,8 +15,9 @@ import {
   useGetFreeDays,
   useGetFreeHours,
   useSettingsActions,
-} from "../../settings/store/settings.hooks";
+} from "../../settings/store/settings/settings.hooks";
 import { useCalendarSchedule } from "../store/calendar.hooks";
+import { useGetFriends } from "../store/friends.hooks";
 import DayChart from "./DayChart";
 
 export default function MonthCalendar({
@@ -31,6 +32,7 @@ export default function MonthCalendar({
   const showFreeDays = useGetFreeDays();
   const showFreeHours = useGetFreeHours();
   const groups = useGetGroups();
+  const friends = useGetFriends();
   const groupedFriends = new Set(groups.flatMap((group) => group.users));
   const monthStart = focusedDate.set({ day: 1 });
   const monthEnd = monthStart.add({ months: 1 }).subtract({ days: 1 });
@@ -139,23 +141,25 @@ export default function MonthCalendar({
         </Calendar.Grid>
       </Calendar>
 
-      <div className="flex gap-2 my-2 justify-between">
-        <ToggleButton
-          className="w-full"
-          isSelected={freeDays}
-          onChange={setFreeDays}
-        >
-          Свободные дни
-        </ToggleButton>
+      {friends.length > 0 && (
+        <div className="flex gap-2 my-2 justify-between">
+          <ToggleButton
+            className="w-full"
+            isSelected={freeDays}
+            onChange={setFreeDays}
+          >
+            Свободные дни
+          </ToggleButton>
 
-        <ToggleButton
-          className="w-full"
-          isSelected={freeHours}
-          onChange={setFreeHours}
-        >
-          Свободные часы
-        </ToggleButton>
-      </div>
+          <ToggleButton
+            className="w-full"
+            isSelected={freeHours}
+            onChange={setFreeHours}
+          >
+            Свободные часы
+          </ToggleButton>
+        </div>
+      )}
 
       <Button
         size="lg"

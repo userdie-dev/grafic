@@ -1,6 +1,6 @@
 import { Check, Moon, Smartphone, Sun } from "lucide-react";
-import { useGetTheme, useSettingsActions } from "../store/settings.hooks";
-import type { Theme } from "../store/types";
+import { useGetTheme, useSettingsActions } from "../store/settings/settings.hooks";
+import type { Theme } from "../store/settings/types";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 
 const options = [

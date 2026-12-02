@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from "vitest";
 import { useGroupsStore } from "@/pages/groups/store/groups.store";
 import { usePresetsStore } from "@/pages/presets/store/presets.store";
 import { useFriendsStore } from "@/pages/schedule/store/friends.store";
-import { useSettingsStore } from "@/pages/settings/store/settings.store";
+import { useSettingsStore } from "@/pages/settings/store/settings/settings.store";
 import { useDeviceStore } from "@/app/store/device.store";
 
 beforeEach(() => {
