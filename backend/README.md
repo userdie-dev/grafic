@@ -59,6 +59,10 @@ npm run test:cov
 
 Локально используется SQLite с TypeORM. База создается автоматически при первом запуске в файле `grafic.sqlite`.
 
+Для локальной проверки добавления друзей запустите сервер хотя бы один раз, затем выполните `npm run seed` в каталоге backend. Скрипт добавляет смены за предыдущий, текущий и следующий месяцы для трёх друзей: Аня — `ANYA23`, Борис — `BRSA23`, Вера — `VERA23`. Повторный запуск сохраняет существующие смены и подписки. Для другого файла SQLite передайте `DB_PATH` в окружении; PostgreSQL скрипт не изменяет.
+
+Для PostgreSQL с адресом из `DATABASE_URL` в `.env` используйте `npm run seed:postgres`. Скрипт добавляет тех же друзей и смены транзакцией, не перезаписывая существующие данные; если код уже принадлежит другому пользователю, изменения отменяются.
+
 Если задан `DATABASE_URL`, приложение подключается к PostgreSQL (Neon), а TypeORM создает/обновляет таблицы при старте.
 
 Для прямых SQL-запросов через [Neon serverless driver](https://neon.tech/docs/serverless/serverless-driver) есть `DatabaseService`:
@@ -87,10 +91,8 @@ const rows = await this.databaseService.getData();
 - `GET /subscriptions` - список подписок
 - `POST /subscriptions` - добавить друга по коду
 - `DELETE /subscriptions/:id` - удалить подписку
-- `GET /friends/:ownerId/shifts?from=&to=` - смены друга
+- `GET /friends/shifts?from=&to=` - смены друга
 
-### События (SSE)
-- `GET /events?token=...` - Server-Sent Events для live-обновлений
 
 ## Переменные окружения
 

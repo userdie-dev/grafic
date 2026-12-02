@@ -57,8 +57,7 @@ Authorization: Bearer &lt;токен устройства&gt;</code></pre>
         <li><span class="method">GET</span><div><code>/subscriptions</code><p>Список подписок на графики друзей.</p></div></li>
         <li><span class="method">POST</span><div><code>/subscriptions</code><p>Подписка по коду друга. Тело запроса: <code>{ &quot;code&quot;: &quot;…&quot; }</code>.</p></div></li>
         <li><span class="method">DELETE</span><div><code>/subscriptions/:id</code><p>Удаление подписки.</p></div></li>
-        <li><span class="method">GET</span><div><code>/friends/:ownerId/shifts?from=YYYY-MM-DD&amp;to=YYYY-MM-DD</code><p>Смены друга за выбранный период.</p></div></li>
-        <li><span class="method">SSE</span><div><code>/events?token=&lt;токен устройства&gt;</code><p>Поток событий через EventSource. Токен можно передать в параметре запроса.</p></div></li>
+        <li><span class="method">GET</span><div><code>/friends/shifts?from=YYYY-MM-DD&amp;to=YYYY-MM-DD</code><p>Смены друга за выбранный период.</p></div></li>
       </ul>
       <p class="note">Все маршруты, кроме регистрации устройства, требуют токен. Обозначения <code>:id</code> и <code>:ownerId</code> замените соответствующими идентификаторами.</p>
     </section>

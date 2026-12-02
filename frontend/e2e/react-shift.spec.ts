@@ -1,0 +1,124 @@
+import { expect, test } from "./fixtures";
+
+test("сохраняет смену и отображает её после перезагрузки", async ({ app, api }) => {
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await app.getByRole("button", { name: "Сохранить" }).click();
+  await expect.poll(() => api.shiftsOf(api.users[0]!.id).length).toBe(1);
+  expect(api.shiftsOf(api.users[0]!.id)[0]).toMatchObject({ date: "2026-03-10", start: "09:00", end: "18:00" });
+  await expect(app.getByText("09:00–18:00")).toHaveCount(0);
+  await app.reload();
+  await expect(app.getByRole("img", { name: "Моя рабочая смена" })).toHaveCount(1);
+  await app.locator(".calendar__cell[data-today=true]").click();
+  await expect(app.getByText("Я: 09:00–18:00")).toHaveCount(0);
+});
+
+test("отмена не сохраняет смену", async ({ app, api }) => {
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await expect(app.getByRole("heading", { name: "Добавить смену — 10.03.2026" })).toBeVisible();
+  await app.getByRole("button", { name: "Отмена", exact: true }).click();
+  await expect(app.getByRole("dialog")).toHaveCount(0);
+  expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);
+});
+
+test("оставляет форму при ошибке и сохраняет заметку после повторной попытки", async ({ app, api }) => {
+  let fail = true;
+  await app.route("http://localhost:3000/me/shifts", async (route) => {
+    if (route.request().method() === "PUT" && fail) {
+      await route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, json: { message: "Unavailable" } });
+    } else {
+      await route.fallback();
+    }
+  });
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await app.getByLabel("Заметка", { exact: true }).fill("Ночная смена");
+  await app.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(app.getByRole("alert")).toHaveText("Не удалось сохранить смены. Попробуйте ещё раз.");
+  await expect(app.getByRole("dialog")).toBeVisible();
+  expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);
+  fail = false;
+  await app.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(app.getByRole("dialog")).toHaveCount(0);
+  await expect.poll(() => api.shiftsOf(api.users[0]!.id)[0]?.note).toBe("Ночная смена");
+});
+
+test("еженедельный пресет сохраняет смены через семь дней", async ({ app, api }) => {
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await app.getByRole("button", { name: "Тип графика" }).click();
+  await app.getByRole("option", { name: "Пресет", exact: true }).click();
+  await app.getByRole("button", { name: "Один раз Пресет", exact: true }).click();
+  await app.getByRole("option", { name: "Обычный", exact: true }).click();
+  await app.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect.poll(() => api.shiftsOf(api.users[0]!.id).length).toBe(53);
+  const dates = api.shiftsOf(api.users[0]!.id).map((shift) => Date.parse(shift.date)).sort((a, b) => a - b);
+  dates.slice(1).forEach((date, index) => expect(date - dates[index]!).toBe(7 * 86400000));
+});
+
+test("открывает диаграмму выбранного дня и отмечает праздник", async ({ app }) => {
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await app.getByRole("button", { name: "Сохранить" }).click();
+  await app.locator(".calendar__cell[data-today=true]").click();
+  await expect(app.getByRole("dialog")).toBeVisible();
+  const drawer = app.locator(".day-chart-dialog");
+  const height = await drawer.evaluate((element) => element.getBoundingClientRect().height);
+  expect(height).toBeGreaterThanOrEqual((app.viewportSize()?.height ?? 0) - 2);
+  await expect(app.getByLabel("Диаграмма смен за день")).toBeVisible();
+  const bar = app.locator('svg rect[fill="#2563eb"]');
+  await expect(bar).toHaveCount(1);
+  const plotHeight = await app.locator(".day-chart-plot").evaluate((element) => element.getBoundingClientRect().height);
+  const surfaceHeight = await app.locator(".day-chart-surface").evaluate((element) => element.getBoundingClientRect().height);
+  expect(Math.abs(plotHeight - surfaceHeight)).toBeLessThan(2);
+  await bar.hover();
+  await expect(app.getByText("09:00–18:00", { exact: false })).toBeVisible();
+  const person = app.getByRole("dialog").getByRole("button", { name: "Я" });
+  await person.click();
+  await expect(person).toHaveAttribute("aria-pressed", "false");
+  await expect(app.getByText("Все люди скрыты")).toBeVisible();
+  await person.click();
+  await expect(person).toHaveAttribute("aria-pressed", "true");
+  await expect(app.getByLabel("Диаграмма смен за день")).toBeVisible();
+  await app.getByRole("button", { name: "Следующий день" }).click();
+  await expect(app.getByRole("heading", { name: "11.03.2026" })).toBeVisible();
+  await expect(app.getByText("В этот день смен нет")).toBeVisible();
+  await app.getByRole("button", { name: "Предыдущий день" }).click();
+  await expect(app.getByLabel("Диаграмма смен за день")).toBeVisible();
+  await expect(app.getByText("Я: 09:00–18:00")).toHaveCount(0);
+  await app.keyboard.press("Escape");
+  await expect(app.getByRole("img", { name: "Моя рабочая смена" })).toHaveCount(1);
+  await app.locator(".calendar__cell[data-today=true]").click();
+  await expect(app.getByRole("dialog")).toBeVisible();
+  await app.keyboard.press("Escape");
+  await expect(app.getByTitle("Международный женский день")).toBeVisible();
+});
+
+test("учитывает настройки общих свободных дней и часов", async ({ app, api }) => {
+  const me = api.users[0]!;
+  const friend = api.seedUser([{ date: "2026-03-10", start: "09:00", end: "18:00" }]);
+  api.subs.push({ id: "sub-test", subscriberId: me.id, ownerId: friend.id });
+  await app.route("http://localhost:3000/friends/shifts**", (route) => route.fulfill({
+    contentType: "application/json",
+    headers: { "access-control-allow-origin": "*" },
+    body: JSON.stringify([{ id: "sub-test", subscriberId: me.id, ownerId: friend.id, shifts: api.shiftsOf(friend.id) }]),
+  }));
+  await app.reload();
+  await expect(app.locator(".schedule-calendar__free-day").first()).toBeVisible();
+  await expect(app.locator(".schedule-calendar__free-hours")).toHaveCount(1);
+  await app.getByRole("button", { name: "Свободные дни", exact: true }).click();
+  await app.getByRole("button", { name: "Свободные часы", exact: true }).click();
+  await app.getByRole("link", { name: "Календарь" }).click();
+  await expect(app.locator(".schedule-calendar__free-day")).toHaveCount(0);
+  await expect(app.locator(".schedule-calendar__free-hours")).toHaveCount(0);
+});
+
+
+
+
+test("отмечает праздник цветом даты и разделяет ячейки", async ({ app }) => {
+  const holiday = app.getByTitle("Международный женский день");
+  const cell = holiday.locator("..");
+  const ordinaryCell = app.locator(".calendar__cell").filter({ hasText: /^9$/ }).first();
+  await expect(holiday).toHaveCSS("color", "rgb(232, 123, 136)");
+  const holidayBackground = await cell.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const ordinaryBackground = await ordinaryCell.evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(holidayBackground).toBe(ordinaryBackground);
+  await expect(app.locator(".schedule-calendar .calendar__grid")).toHaveCSS("gap", "4px");
+});

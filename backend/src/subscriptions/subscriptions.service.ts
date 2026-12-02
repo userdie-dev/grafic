@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Subscription } from '../entities/subscription.entity.js';
@@ -31,9 +31,9 @@ export class SubscriptionsService {
     return { deleted: !!res.affected };
   }
 
-  async friendShifts(user: User, ownerId: string, from?: string, to?: string) {
-    const sub = await this.subs.findOne({ where: { subscriberId: user.id, ownerId } });
-    if (!sub) throw new ForbiddenException();
-    return this.shifts.list(ownerId, from, to);
+  async friendShifts(user: User, from?: string, to?: string) {
+    const subscriptions = await this.subs.find({ where: { subscriberId: user.id } });
+    const shifts = await this.shifts.listForUsers(subscriptions.map((sub) => sub.ownerId), from, to);
+    return subscriptions.map((sub) => ({ ...sub, shifts: shifts.filter((shift) => shift.userId === sub.ownerId) }));
   }
 }

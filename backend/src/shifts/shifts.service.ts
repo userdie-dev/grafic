@@ -3,10 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { isValid, parseISO } from 'date-fns';
 import keyBy from 'lodash/keyBy.js';
 import uniq from 'lodash/uniq.js';
-import { Between, Repository } from 'typeorm';
-import { EventsService } from '../events/events.service.js';
+import { Between, In, Repository } from 'typeorm';
 import { Shift } from '../entities/shift.entity.js';
-import { Subscription } from '../entities/subscription.entity.js';
 import { ShiftDto } from './shifts.dto.js';
 
 const key = (s: { date: string; start: string }) => `${s.date}|${s.start}`;
@@ -15,8 +13,6 @@ const key = (s: { date: string; start: string }) => `${s.date}|${s.start}`;
 export class ShiftsService {
   constructor(
     @InjectRepository(Shift) private readonly shifts: Repository<Shift>,
-    @InjectRepository(Subscription) private readonly subs: Repository<Subscription>,
-    private readonly events: EventsService,
   ) {}
 
   list(userId: string, from?: string, to?: string) {
@@ -24,6 +20,16 @@ export class ShiftsService {
     this.assertDate(to);
     return this.shifts.find({
       where: { userId, ...(from && to ? { date: Between(from, to) } : {}) },
+      order: { date: 'ASC', start: 'ASC' },
+    });
+  }
+
+  listForUsers(userIds: string[], from?: string, to?: string) {
+    this.assertDate(from);
+    this.assertDate(to);
+    if (!userIds.length) return Promise.resolve([]);
+    return this.shifts.find({
+      where: { userId: In(userIds), ...(from && to ? { date: Between(from, to) } : {}) },
       order: { date: 'ASC', start: 'ASC' },
     });
   }
@@ -38,7 +44,6 @@ export class ShiftsService {
         this.shifts.create({ ...existing[key(i)], userId, date: i.date, start: i.start, end: i.end, note: i.note ?? null }),
       ),
     );
-    await this.notify(userId, dates);
     return saved;
   }
 
@@ -46,15 +51,7 @@ export class ShiftsService {
     const shift = await this.shifts.findOne({ where: { id, userId } });
     if (!shift) return { deleted: false };
     await this.shifts.remove(shift);
-    await this.notify(userId, [shift.date]);
     return { deleted: true };
-  }
-
-  private async notify(ownerId: string, dates: string[]) {
-    const subscribers = await this.subs.find({ where: { ownerId } });
-    for (const { subscriberId } of subscribers) {
-      this.events.emit(subscriberId, { type: 'schedule.changed', ownerId, dates });
-    }
   }
 
   private assertDate(value?: string) {

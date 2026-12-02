@@ -15,8 +15,7 @@ export class DeviceAuthGuard implements CanActivate {
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest();
     const header: string | undefined = req.headers.authorization;
-    // EventSource cannot set headers, so SSE clients may pass ?token=
-    const token = header?.startsWith('Bearer ') ? header.slice(7) : req.query?.token;
+    const token = header?.startsWith('Bearer ') ? header.slice(7) : undefined;
     if (typeof token !== 'string' || !token) throw new UnauthorizedException();
 
     const user = await this.devices.findByToken(token);

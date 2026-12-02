@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 4173
 const CI = !!process.env.CI
 
-// the same viewport/timezone matrix is applied to every spec; see e2e/timezones.spec.ts for zone-specific checks
+// Run the React application scenarios on mobile and desktop.
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -20,7 +20,7 @@ export default defineConfig({
   expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.02 } },
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, testIgnore: /timezones/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
   ],
   // production build, so dev-only demo friends and devtools are absent
   webServer: {
