@@ -56,10 +56,10 @@ export default function IntegrationSettings() {
         <Modal.Backdrop>
           <Modal.Container placement="center">
             <Modal.Dialog className="max-w-2xl">
-              <Modal.Header className="!flex !items-center !justify-start !text-start">
-                <Modal.Heading className="!m-0 !flex-none !text-start">Социальные сети</Modal.Heading>
+              <Modal.Header className="flex-row items-center justify-between">
+                <Modal.Heading className="text-left">Социальные сети</Modal.Heading>
                 <Modal.CloseTrigger
-                  className="!ms-auto !size-9"
+                  className="static size-9 shrink-0"
                   aria-label="Закрыть интеграции"
                 >
                   <X size={20} />
@@ -74,7 +74,7 @@ export default function IntegrationSettings() {
                     <Surface
                       variant="secondary"
                       key={platform}
-                      className="!rounded-2xl flex flex-wrap items-center gap-3 border border-default-200 p-4 shadow-sm"
+                      className="!rounded-2xl flex flex-wrap items-start gap-3 border border-default-200 p-4 shadow-sm"
                     >
                       <span
                         className={`flex size-10 shrink-0 items-center justify-center rounded-full ${platformColors[platform]}`}
@@ -82,15 +82,27 @@ export default function IntegrationSettings() {
                         <SocialIcon platform={platform} size={22} />
                       </span>
                       <div className="min-w-36 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <Typography weight="semibold">
-                            {platformLabels[platform]}
-                          </Typography>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 flex-col gap-1">
+                            <Typography weight="semibold" className="leading-5">
+                              {platformLabels[platform]}
+                            </Typography>
+                            {account && (
+                              <Typography
+                                type="body-sm"
+                                className="truncate leading-4 text-muted"
+                                title={account.accountId}
+                              >
+                                {account.accountId}
+                              </Typography>
+                            )}
+                          </div>
                           {!account && (
                             <Button
                               type="button"
                               size="sm"
                               variant="secondary"
+                              aria-label={`Привязать ${platformLabels[platform]}`}
                               isDisabled={editingPlatform === platform && !value.trim()}
                               onPress={() => {
                                 if (editingPlatform !== platform) {
@@ -113,6 +125,7 @@ export default function IntegrationSettings() {
                               type="button"
                               size="sm"
                               variant="tertiary"
+                              aria-label={`Отвязать ${platformLabels[platform]}`}
                               onPress={() => unlink(platform)}
                             >
                               Отвязать
