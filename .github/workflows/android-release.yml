@@ -1,0 +1,94 @@
+name: Android release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run type-check
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build web app
+        run: npm run build-only
+        env:
+          VITE_API_URL: https://grafic-seven.vercel.app/
+          BUILD_ID: build-${{ github.run_number }}
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: frontend/android
+        shell: bash
+        run: |
+          log=$(mktemp)
+          trap 'rm -f "$log"' EXIT
+
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon 2>&1 | tee "$log"; then
+              exit 0
+            else
+              build_status=$?
+            fi
+
+            if [[ "$attempt" == 3 ]] || ! grep -Fq 'Received status code 429 from server' "$log"; then
+              exit "$build_status"
+            fi
+            delay=$((30 * attempt))
+            echo "Gradle dependency download hit HTTP 429. Retrying in ${delay}s."
+            sleep "$delay"
+          done
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk grafic-build-${{ github.run_number }}.apk
+
+      # OTA-бандл веб-части и манифест версии для автообновления в приложении
+      - name: Package OTA bundle
+        run: |
+          (cd dist && zip -r ../dist.zip .)
+          # плагин обновления отказывается качать бандл без sha256-чексуммы
+          SUM=$(sha256sum dist.zip | cut -d' ' -f1)
+          MIN_SDK=$(sed -nE 's/^[[:space:]]*minSdkVersion[[:space:]]*=[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' android/variables.gradle)
+          test -n "$MIN_SDK"
+          echo "{\"build\":\"build-${{ github.run_number }}\",\"url\":\"https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/dist.zip\",\"checksum\":\"$SUM\",\"minAndroidSdk\":$MIN_SDK}" > version.json
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          files: |
+            frontend/grafic-build-${{ github.run_number }}.apk
+            frontend/dist.zip
+            frontend/version.json
+          generate_release_notes: true
