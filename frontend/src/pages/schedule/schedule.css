@@ -191,3 +191,7 @@
   width: 100%;
   height: 100%;
 }
+
+.day-chart-surface .ts-chart:focus:not(:focus-visible) {
+  outline: none;
+}

@@ -99,7 +99,7 @@ export default function AddFriend() {
                   validationBehavior="aria"
                   onSubmit={codeForm.handleSubmit(checkCode)}
                 >
-                  <Modal.Body className="pt-4 pb-0">
+                  <Modal.Body className="pt-4 pb-2">
                     <Controller
                       name="code"
                       control={codeForm.control}
