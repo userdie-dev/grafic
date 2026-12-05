@@ -94,6 +94,12 @@ test("учитывает настройки общих свободных дне
   const me = api.users[0]!;
   const friend = api.seedUser([{ date: "2026-03-10", start: "09:00", end: "18:00" }]);
   api.subs.push({ id: "sub-test", subscriberId: me.id, ownerId: friend.id });
+  await app.evaluate((friendId) => {
+    localStorage.setItem("friends-store", JSON.stringify({
+      state: { friends: [{ id: friendId, name: "Друг", color: "#16a34a" }] },
+      version: 0,
+    }));
+  }, friend.id);
   await app.route("http://localhost:3000/friends/shifts**", (route) => route.fulfill({
     contentType: "application/json",
     headers: { "access-control-allow-origin": "*" },
