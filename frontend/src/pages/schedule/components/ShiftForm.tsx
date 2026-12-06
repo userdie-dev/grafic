@@ -1,10 +1,10 @@
 import { Button, Drawer, FieldError, Form, Label, ListBox, Select, TextArea, TextField, TimeField } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { parseTime } from "@internationalized/date";
-import { addDays, format, parseISO } from "date-fns";
+import { useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { BUILTIN_PRESETS, works } from "@/shared/lib/presets";
+import { BUILTIN_PRESETS } from "@/shared/lib/presets";
 import { useGetPresets } from "../../presets/store/presets.hooks";
 import { useSaveMyShifts } from "@/shared/api/queries";
 import { shiftFormDefaults, shiftFormSchema } from "../models/shift.schema";
@@ -14,6 +14,7 @@ type ShiftFormValues = z.output<typeof shiftFormSchema>;
 export default function ShiftForm({ date, onClose, onSavingChange }: { date: string; onClose: () => void; onSavingChange: (saving: boolean) => void }) {
   const presets = [...BUILTIN_PRESETS, ...useGetPresets()];
   const save = useSaveMyShifts();
+  const seriesRequest = useRef<{ payload: string; id: string } | null>(null);
   const { control, handleSubmit, setValue, watch, formState: { errors } } = useForm<z.input<typeof shiftFormSchema>, unknown, ShiftFormValues>({
     resolver: zodResolver(shiftFormSchema),
     defaultValues: shiftFormDefaults,
@@ -22,18 +23,21 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
   const preset = presets.find((item) => item.id === watch("presetId")) ?? presets[0]!;
 
   async function submit(values: ShiftFormValues) {
-    const first = parseISO(date);
     const selectedPreset = presets.find((item) => item.id === values.presetId) ?? presets[0]!;
     const rule = selectedPreset.rule;
-    const days = values.mode === "single" || rule.type === "once" ? 1 : 366;
-    const shifts = Array.from({ length: days }, (_, offset) => {
-      const day = addDays(first, offset);
-      const matches = values.mode === "single" || (rule.type === "weekly" ? offset % 7 === 0 : works(selectedPreset, offset, day.getDay()));
-      return matches ? { date: format(day, "yyyy-MM-dd"), start: values.start, end: values.end, note: values.note || undefined } : null;
-    }).filter((item) => item !== null);
+    const shift = { date, start: values.start, end: values.end, note: values.note || undefined };
     onSavingChange(true);
     try {
-      await save.mutateAsync(shifts);
+      if (values.mode === "single" || rule.type === "once") {
+        await save.mutateAsync([shift]);
+      } else {
+        const series = { ...shift, rule };
+        const payload = JSON.stringify(series);
+        if (seriesRequest.current?.payload !== payload) {
+          seriesRequest.current = { payload, id: crypto.randomUUID() };
+        }
+        await save.mutateAsync({ ...series, requestId: seriesRequest.current.id });
+      }
       onClose();
     } catch { /* The error is shown below. */ } finally {
       onSavingChange(false);

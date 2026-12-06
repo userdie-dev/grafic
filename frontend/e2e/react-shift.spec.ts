@@ -41,16 +41,22 @@ test("оставляет форму при ошибке и сохраняет з
   await expect.poll(() => api.shiftsOf(api.users[0]!.id)[0]?.note).toBe("Ночная смена");
 });
 
-test("еженедельный пресет сохраняет смены через семь дней", async ({ app, api }) => {
+test("отправляет еженедельный пресет одной серией", async ({ app, api }) => {
+  await app.route("http://localhost:3000/me/shifts/series", (route) => route.fulfill({
+    status: 204, headers: { "access-control-allow-origin": "*" },
+  }));
   await app.getByRole("button", { name: "Добавить смену" }).click();
   await app.getByRole("button", { name: "Тип графика" }).click();
   await app.getByRole("option", { name: "Пресет", exact: true }).click();
   await app.getByRole("button", { name: "Один раз Пресет", exact: true }).click();
   await app.getByRole("option", { name: "Обычный", exact: true }).click();
+  const request = app.waitForRequest((item) => item.url().endsWith("/me/shifts/series") && item.method() === "PUT");
   await app.getByRole("button", { name: "Сохранить", exact: true }).click();
-  await expect.poll(() => api.shiftsOf(api.users[0]!.id).length).toBe(53);
-  const dates = api.shiftsOf(api.users[0]!.id).map((shift) => Date.parse(shift.date)).sort((a, b) => a - b);
-  dates.slice(1).forEach((date, index) => expect(date - dates[index]!).toBe(7 * 86400000));
+  expect((await request).postDataJSON()).toEqual({
+    requestId: expect.any(String), date: "2026-03-10", start: "09:00", end: "18:00", rule: { type: "weekly" },
+  });
+  await expect(app.getByRole("dialog")).toHaveCount(0);
+  expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);
 });
 
 test("открывает диаграмму выбранного дня и отмечает праздник", async ({ app }) => {

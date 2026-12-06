@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Put, Query, UseGuards } from '@nestjs/common';
 import { DeviceAuthGuard, CurrentUser } from '../devices/device-auth.guard.js';
 import { User } from '../entities/user.entity.js';
-import { UpsertShiftsDto } from './shifts.dto.js';
+import { SaveShiftSeriesDto, UpsertShiftsDto } from './shifts.dto.js';
 import { ShiftsService } from './shifts.service.js';
 
 @UseGuards(DeviceAuthGuard)
@@ -17,6 +17,12 @@ export class ShiftsController {
   @Put()
   upsert(@CurrentUser() user: User, @Body() dto: UpsertShiftsDto) {
     return this.shifts.upsert(user.id, dto.shifts);
+  }
+
+  @Put('series')
+  @HttpCode(204)
+  saveSeries(@CurrentUser() user: User, @Body() dto: SaveShiftSeriesDto) {
+    return this.shifts.saveSeries(user.id, dto);
   }
 
   @Delete(':id')

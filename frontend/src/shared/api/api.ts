@@ -6,6 +6,7 @@ import type {
   ShareCode,
   Shift,
   ShiftInput,
+  ShiftSeriesInput,
   Subscription,
   SocialLinks,
 } from "./api.dto";
@@ -41,6 +42,9 @@ export const getMyShifts = (from?: string, to?: string) =>
 
 export const saveMyShifts = (shifts: ShiftInput[]) =>
   http.put<Shift[], Shift[]>("/me/shifts", { shifts });
+
+export const saveMyShiftSeries = (series: ShiftSeriesInput) =>
+  http.put<never, void>("/me/shifts/series", series);
 
 export const deleteMyShift = (id: string) =>
   http.delete<DeleteResult, DeleteResult>(`/me/shifts/${encodeURIComponent(id)}`);

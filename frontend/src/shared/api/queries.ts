@@ -13,13 +13,14 @@ import {
   getSubscriptions,
   regenerateShareCode,
   registerDevice,
+  saveMyShiftSeries,
   saveMyShifts,
   subscribeToFriend,
   unsubscribeFromFriend,
   getSocialLinks,
   saveSocialLinks,
 } from "./api";
-import type { ShiftInput, SocialLinks } from "./api.dto";
+import type { ShiftInput, ShiftSeriesInput, SocialLinks } from "./api.dto";
 import { useIntegrationsStore } from "@/pages/settings/store/integrations/integrations.store";
 import { getAvailableIntegrations, linkIntegration } from "@/pages/settings/models/integrations";
 import { useGetDevice } from "@/app/store/device.hooks";
@@ -122,7 +123,10 @@ export const useRegenerateShareCode = () => useMutation({
 export const useSaveMyShifts = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (shifts: ShiftInput[]) => saveMyShifts(shifts),
+    mutationFn: async (input: ShiftInput[] | ShiftSeriesInput) => {
+      if (Array.isArray(input)) await saveMyShifts(input);
+      else await saveMyShiftSeries(input);
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-shifts"] }),
   });
 };

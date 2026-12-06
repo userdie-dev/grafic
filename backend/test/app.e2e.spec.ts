@@ -1,6 +1,9 @@
 import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { DataSource } from 'typeorm';
 import { DevicesService } from '../src/devices/devices.service';
+import { Shift } from '../src/entities/shift.entity';
 import { createApp } from './helpers';
 
 const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -47,6 +50,24 @@ describe('API', () => {
   });
 
   describe('shifts', () => {
+    it('keeps existing shifts when synchronizing the old SQLite schema', async () => {
+      const legacy = await new DataSource({ type: 'better-sqlite3', database: ':memory:', entities: [Shift] }).initialize();
+      try {
+        await legacy.query('CREATE TABLE "shift" ("id" varchar PRIMARY KEY NOT NULL, "userId" varchar NOT NULL, "date" varchar NOT NULL, "start" varchar NOT NULL, "end" varchar NOT NULL, "note" varchar)');
+        await legacy.query('CREATE UNIQUE INDEX "old_shift_slot" ON "shift" ("userId", "date", "start")');
+        const original = { id: randomUUID(), userId: randomUUID(), date: '2030-01-02', start: '09:00', end: '18:00', note: 'original' };
+        await legacy.query('INSERT INTO "shift" ("id", "userId", "date", "start", "end", "note") VALUES (?, ?, ?, ?, ?, ?)', Object.values(original));
+        await legacy.synchronize();
+        expect(await legacy.getRepository(Shift).find()).toEqual([
+          { ...original, recordKey: 'single', throughDate: null, recurrence: null, revision: 0 },
+        ]);
+        const tables = await legacy.query('SELECT name FROM sqlite_master WHERE type = ? AND name LIKE ?', ['table', 'shift%']);
+        expect(tables).toEqual([{ name: 'shift' }]);
+      } finally {
+        await legacy.destroy();
+      }
+    });
+
     it('upserts, lists, filters, updates and deletes', async () => {
       const d = await register();
       const put = (shifts: unknown[]) => http().put('/me/shifts').set(auth(d.token)).send({ shifts });
@@ -75,6 +96,67 @@ describe('API', () => {
 
       await http().delete(`/me/shifts/${created.body[0].id}`).set(auth(d.token)).expect(200, { deleted: true });
       await http().delete(`/me/shifts/${created.body[0].id}`).set(auth(d.token)).expect(200, { deleted: false });
+    });
+
+    it('stores a recurring preset, edits and cancellations in one shift row', async () => {
+      const owner = await register();
+      const friend = await register();
+      const shifts = app.get(DataSource).getRepository(Shift);
+      const payload = {
+        requestId: randomUUID(), date: '2030-01-01', start: '20:00', end: '08:00',
+        note: 'night', rule: { type: 'cycle', work: 2, off: 2 },
+      };
+      const saveSeries = () => http().put('/me/shifts/series').set(auth(owner.token)).send(payload).expect(204);
+      await Promise.all([saveSeries(), saveSeries()]);
+      const list = () => http().get('/me/shifts?from=2030-01-02&to=2030-01-05').set(auth(owner.token)).expect(200);
+      const [first, second] = (await list()).body;
+      expect(first).toMatchObject({ date: '2030-01-02', end: '08:00' });
+      expect(second).toMatchObject({ date: '2030-01-05', end: '08:00' });
+      const row = await shifts.findOneByOrFail({ userId: owner.userId });
+      expect(row.throughDate).toBe('2031-01-01');
+
+      await http().post('/subscriptions').set(auth(friend.token)).send({ code: owner.shareCode }).expect(201);
+      const updated = await http().put('/me/shifts').set(auth(owner.token))
+        .send({ shifts: [{ date: first.date, start: first.start, end: '10:00' }] }).expect(200);
+      expect(updated.body[0]).toEqual({ ...first, end: '10:00', note: null });
+      await http().delete(`/me/shifts/${second.id}`).set(auth(friend.token)).expect(200, { deleted: false });
+      await http().delete(`/me/shifts/${second.id}`).set(auth(owner.token)).expect(200, { deleted: true });
+      await http().delete(`/me/shifts/${second.id}`).set(auth(owner.token)).expect(200, { deleted: false });
+      await saveSeries(); // A retry must not undo changes to the original series.
+
+      expect((await list()).body).toEqual(updated.body);
+      const schedules = await http().get('/friends/shifts?from=2030-01-02&to=2030-01-05').set(auth(friend.token)).expect(200);
+      expect(schedules.body[0].shifts).toEqual(updated.body);
+      expect(await shifts.countBy({ userId: owner.userId })).toBe(1);
+    });
+
+    it('keeps the latest value for overlapping shifts and does not reveal older series on delete', async () => {
+      const owner = await register();
+      const date = '2030-01-07';
+      const put = (end: string) => http().put('/me/shifts').set(auth(owner.token))
+        .send({ shifts: [{ date, start: '09:00', end }] }).expect(200);
+      const series = (end: string, rule: object) => http().put('/me/shifts/series').set(auth(owner.token))
+        .send({ requestId: randomUUID(), date, start: '09:00', end, rule }).expect(204);
+      const list = () => http().get(`/me/shifts?from=${date}&to=${date}`).set(auth(owner.token)).expect(200);
+      const [original] = (await put('16:00')).body;
+      await series('17:00', { type: 'weekly' });
+      expect((await list()).body).toEqual([{ ...original, end: '17:00' }]);
+      await put('18:00');
+      expect((await list()).body).toEqual([{ ...original, end: '18:00' }]);
+      await series('19:00', { type: 'weekdays', days: [1] });
+      expect((await list()).body).toEqual([{ ...original, end: '19:00' }]);
+      await http().delete(`/me/shifts/${original.id}`).set(auth(owner.token)).expect(200, { deleted: true });
+      expect((await list()).body).toEqual([]);
+      await series('20:00', { type: 'weekly' });
+      expect((await list()).body).toEqual([expect.objectContaining({ end: '20:00' })]);
+    });
+
+    it('validates the recurring rule before storing it', async () => {
+      const owner = await register();
+      const payload = { requestId: randomUUID(), date: '2030-01-01', start: '09:00', end: '18:00' };
+      for (const rule of [undefined, [], { type: 'once' }, { type: 'cycle', work: 2, off: 0 }, { type: 'weekdays', days: [7] }]) {
+        await http().put('/me/shifts/series').set(auth(owner.token)).send({ ...payload, rule }).expect(400);
+      }
     });
 
     it('validates input', async () => {

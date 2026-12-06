@@ -85,6 +85,7 @@ const rows = await this.databaseService.getData();
 ### Смены
 - `GET /me/shifts?from=YYYY-MM-DD&to=YYYY-MM-DD` - получить свои смены
 - `PUT /me/shifts` - сохранить смены (массив)
+- `PUT /me/shifts/series` - применить повторяющийся пресет на 366 календарных дней от даты начала (одна запись)
 - `DELETE /me/shifts/:id` - удалить смену
 
 ### Подписки (друзья)

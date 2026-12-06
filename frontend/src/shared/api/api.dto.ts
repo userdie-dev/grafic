@@ -1,3 +1,5 @@
+import type { RecurringShiftRule } from "@/shared/lib/presets";
+
 export type Device = {
   userId: string;
   token: string;
@@ -15,6 +17,11 @@ export type Shift = {
 
 export type ShiftInput = Omit<Shift, "id" | "userId" | "note"> & {
   note?: string;
+};
+
+export type ShiftSeriesInput = ShiftInput & {
+  requestId: string;
+  rule: RecurringShiftRule;
 };
 
 export type Subscription = {

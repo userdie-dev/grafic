@@ -1,4 +1,8 @@
 export type Times = [string, string]
+export type RecurringShiftRule =
+  | { type: 'weekly' }
+  | { type: 'cycle'; work: number; off: number }
+  | { type: 'weekdays'; days: number[] }
 
 /**
  * once    – a single shift on the selected day
@@ -10,7 +14,7 @@ export interface Preset {
   id: string
   label: string
   hint: string
-  rule: { type: 'once' } | { type: 'weekly' } | { type: 'cycle'; work: number; off: number } | { type: 'weekdays'; days: number[] }
+  rule: { type: 'once' } | RecurringShiftRule
   day: Times
   night: Times
   custom?: boolean

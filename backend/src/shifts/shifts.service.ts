@@ -1,61 +1,208 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isValid, parseISO } from 'date-fns';
-import keyBy from 'lodash/keyBy.js';
-import uniq from 'lodash/uniq.js';
-import { Between, In, Repository } from 'typeorm';
-import { Shift } from '../entities/shift.entity.js';
-import { ShiftDto } from './shifts.dto.js';
+import { Between, EntityManager, In, IsNull, LessThanOrEqual, MoreThanOrEqual, Not, Repository } from 'typeorm';
+import { Shift, ShiftRecurrence, ShiftRule } from '../entities/shift.entity.js';
+import { User } from '../entities/user.entity.js';
+import { DATE_RE, SaveShiftSeriesDto, ShiftDto } from './shifts.dto.js';
 
-const key = (s: { date: string; start: string }) => `${s.date}|${s.start}`;
+type ListedShift = Pick<Shift, 'id' | 'userId' | 'date' | 'start' | 'end' | 'note'>;
+type SeriesShift = { shift: ListedShift; series: Shift; recurrence: ShiftRecurrence; cancelled: boolean };
+type DateRange = { from: string; to: string };
+
+const DAY_MS = 86_400_000;
+const SERIES_DAYS = 366;
+const SERIES_SHIFT_ID = /^series-[0-9a-f-]{36}-(\d{4}-\d{2}-\d{2})$/i;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const SINGLE = 'single';
+const timestamp = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const dateString = (time: number) => new Date(time).toISOString().split('T')[0];
+const slot = (shift: { date: string; start: string }) => `${shift.date}|${shift.start}`;
+const ownerSlot = (shift: { userId: string; date: string; start: string }) => `${shift.userId}|${slot(shift)}`;
+
+function seriesFilter(userIds: string[], range?: DateRange) {
+  return {
+    userId: In(userIds),
+    throughDate: range ? MoreThanOrEqual(range.from) : Not(IsNull()),
+    ...(range && { date: LessThanOrEqual(range.to) }),
+  };
+}
+
+function matches(rule: ShiftRule, offset: number, time: number) {
+  if (rule.type === 'weekly') return offset % 7 === 0;
+  if (rule.type === 'cycle') return offset % (rule.work + rule.off) < rule.work;
+  return rule.days.includes(new Date(time).getUTCDay());
+}
+
+function listed({ id, userId, date, start, end, note }: Shift): ListedShift {
+  return { id, userId, date, start, end, note };
+}
 
 @Injectable()
 export class ShiftsService {
+  private sqliteWrites = Promise.resolve();
+
   constructor(
     @InjectRepository(Shift) private readonly shifts: Repository<Shift>,
   ) {}
 
   list(userId: string, from?: string, to?: string) {
-    this.assertDate(from);
-    this.assertDate(to);
-    return this.shifts.find({
-      where: { userId, ...(from && to ? { date: Between(from, to) } : {}) },
-      order: { date: 'ASC', start: 'ASC' },
-    });
+    return this.listForUsers([userId], from, to);
   }
 
-  listForUsers(userIds: string[], from?: string, to?: string) {
+  async listForUsers(userIds: string[], from?: string, to?: string) {
     this.assertDate(from);
     this.assertDate(to);
-    if (!userIds.length) return Promise.resolve([]);
-    return this.shifts.find({
-      where: { userId: In(userIds), ...(from && to ? { date: Between(from, to) } : {}) },
-      order: { date: 'ASC', start: 'ASC' },
+    if (!userIds.length) return [];
+    const range = from && to ? { from, to } : undefined;
+    const rows = await this.shifts.find({
+      where: [
+        { userId: In(userIds), recordKey: SINGLE, ...(range && { date: Between(range.from, range.to) }) },
+        seriesFilter(userIds, range),
+      ],
+      order: { revision: 'DESC' },
     });
+    const stored = rows.filter((row) => row.recordKey === SINGLE);
+    const recurring = this.expandSeries(rows, range);
+    const shifts: ListedShift[] = stored.map((shift) => {
+      const key = ownerSlot(shift);
+      const occurrence = recurring.get(key);
+      recurring.delete(key);
+      if (occurrence && !occurrence.cancelled) {
+        return { ...occurrence.shift, id: shift.id };
+      }
+      return listed(shift);
+    });
+    for (const { shift, cancelled } of recurring.values()) {
+      if (!cancelled) shifts.push(shift);
+    }
+    return shifts.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
   }
 
   async upsert(userId: string, items: ShiftDto[]) {
-    items.forEach((i) => this.assertDate(i.date));
-    const dates = uniq(items.map((i) => i.date));
-    const existing = keyBy(await this.shifts.find({ where: dates.map((date) => ({ userId, date })) }), key);
+    items.forEach((item) => this.assertDate(item.date));
+    if (!items.length) return [];
+    return this.write(userId, async (manager) => {
+      const shifts = manager.getRepository(Shift);
+      const dates = [...new Set(items.map((item) => item.date))].sort();
+      const stored = await shifts.find({ where: { userId, recordKey: SINGLE, date: In(dates) } });
+      const storedBySlot = new Map(stored.map((shift) => [slot(shift), shift]));
+      const recurring = await this.seriesShifts(manager, [userId], { from: dates[0], to: dates[dates.length - 1] }, new Set(dates));
+      const unique = new Map(items.map((item) => [slot(item), item]));
+      const changedSeries = new Set<Shift>();
+      const singles: Shift[] = [];
+      const bySlot = new Map<string, ListedShift>();
+      for (const [key, item] of unique) {
+        const stored = storedBySlot.get(key);
+        const occurrence = recurring.get(ownerSlot({ userId, ...item }));
+        const note = item.note ?? null;
+        if (occurrence) {
+          occurrence.recurrence.exceptions[item.date] = { end: item.end, note };
+          changedSeries.add(occurrence.series);
+          bySlot.set(key, { ...occurrence.shift, id: stored?.id ?? occurrence.shift.id, end: item.end, note });
+        } else {
+          singles.push(shifts.create({ ...stored, ...item, userId, note }));
+        }
+      }
+      await shifts.save([...changedSeries]);
+      for (const shift of await shifts.save(singles)) bySlot.set(slot(shift), listed(shift));
+      return items.map((item) => bySlot.get(slot(item))!);
+    });
+  }
 
-    const saved = await this.shifts.save(
-      items.map((i) =>
-        this.shifts.create({ ...existing[key(i)], userId, date: i.date, start: i.start, end: i.end, note: i.note ?? null }),
-      ),
-    );
-    return saved;
+  async saveSeries(userId: string, dto: SaveShiftSeriesDto) {
+    this.assertDate(dto.date);
+    const toDate = dateString(timestamp(dto.date) + (SERIES_DAYS - 1) * DAY_MS);
+    this.assertDate(toDate);
+    await this.write(userId, async (manager) => {
+      const latest = await manager.findOne(Shift, { where: { userId }, select: { revision: true }, order: { revision: 'DESC' } });
+      await manager.createQueryBuilder().insert().into(Shift).values({
+        userId, date: dto.date, throughDate: toDate, recordKey: dto.requestId,
+        revision: (latest?.revision ?? 0) + 1, recurrence: { rule: dto.rule.toRule(), exceptions: {} },
+        start: dto.start, end: dto.end, note: dto.note ?? null,
+      }).orIgnore().execute();
+    });
   }
 
   async remove(userId: string, id: string) {
-    const shift = await this.shifts.findOne({ where: { id, userId } });
-    if (!shift) return { deleted: false };
-    await this.shifts.remove(shift);
-    return { deleted: true };
+    const match = SERIES_SHIFT_ID.exec(id);
+    if (!match && !UUID.test(id)) return { deleted: false };
+
+    return this.write(userId, async (manager) => {
+      const stored = match ? null : await manager.findOneBy(Shift, { id, userId, recordKey: SINGLE });
+      const date = stored?.date ?? match?.[1];
+      if (!date) return { deleted: false };
+
+      const recurring = await this.seriesShifts(manager, [userId], { from: date, to: date });
+      const occurrence = stored
+        ? recurring.get(ownerSlot(stored))
+        : [...recurring.values()].find(({ shift }) => shift.id === id);
+      if (!stored) {
+        if (!occurrence || occurrence.cancelled) return { deleted: false };
+        if (await manager.existsBy(Shift, { userId, date, start: occurrence.shift.start, recordKey: SINGLE })) {
+          return { deleted: false };
+        }
+      }
+
+      if (occurrence && !occurrence.cancelled) {
+        occurrence.recurrence.exceptions[date] = null;
+        await manager.save(occurrence.series);
+      }
+      if (stored) await manager.delete(Shift, { id, userId });
+      return { deleted: true };
+    });
+  }
+
+  private async seriesShifts(manager: EntityManager, userIds: string[], range?: DateRange, dates?: Set<string>) {
+    const series = await manager.find(Shift, {
+      where: seriesFilter(userIds, range),
+      order: { revision: 'DESC' },
+    });
+    return this.expandSeries(series, range, dates);
+  }
+
+  private expandSeries(series: Shift[], range?: DateRange, dates?: Set<string>) {
+    const occurrences = new Map<string, SeriesShift>();
+    for (const row of series) {
+      const { recurrence, throughDate } = row;
+      if (!recurrence || !throughDate) continue;
+      const anchor = timestamp(row.date);
+      const first = range ? Math.max(anchor, timestamp(range.from)) : anchor;
+      const last = timestamp(range && range.to < throughDate ? range.to : throughDate);
+      for (let time = first; time <= last; time += DAY_MS) {
+        if (!matches(recurrence.rule, (time - anchor) / DAY_MS, time)) continue;
+        const date = dateString(time);
+        if (dates && !dates.has(date)) continue;
+        const override = recurrence.exceptions[date];
+        const shift = {
+          ...listed(row), id: `series-${row.id}-${date}`, date,
+          end: override?.end ?? row.end, note: override ? override.note : row.note,
+        };
+        const key = ownerSlot(shift);
+        if (!occurrences.has(key)) {
+          occurrences.set(key, { shift, series: row, recurrence, cancelled: override === null });
+        }
+      }
+    }
+    return occurrences;
+  }
+
+  private write<T>(userId: string, operation: (manager: EntityManager) => Promise<T>) {
+    const manager = this.shifts.manager;
+    if (manager.dataSource.options.type === 'postgres') {
+      return manager.transaction(async (tx) => {
+        await tx.findOneOrFail(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } });
+        return operation(tx);
+      });
+    }
+    // SQLite shares one connection: overlapping transactions would be treated as nested.
+    const result = this.sqliteWrites.then(() => manager.transaction(operation));
+    this.sqliteWrites = result.then(() => undefined, () => undefined);
+    return result;
   }
 
   private assertDate(value?: string) {
-    if (value !== undefined && !isValid(parseISO(value))) {
+    if (value !== undefined && (typeof value !== 'string' || !DATE_RE.test(value) || !isValid(parseISO(value)))) {
       throw new BadRequestException(`Invalid date: ${value}`);
     }
   }
