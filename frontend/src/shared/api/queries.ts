@@ -8,9 +8,12 @@ import { toast } from "@heroui/react";
 import axios from "axios";
 import {
   deleteMyShift,
+  deleteMySchedule,
   getFriendSchedules,
   getMyShifts,
+  getMySchedules,
   getSubscriptions,
+  moveMySchedule,
   regenerateShareCode,
   registerDevice,
   saveMyShiftSeries,
@@ -93,6 +96,15 @@ export const useMyShifts = (
   });
 };
 
+export const useMySchedules = () => {
+  const session = useSession();
+  return useQuery({
+    queryKey: ["my-schedules", session],
+    queryFn: getMySchedules,
+    enabled: !!session,
+  });
+};
+
 export const useSubscriptions = () => {
   const session = useSession();
   return useQuery({
@@ -127,7 +139,7 @@ export const useSaveMyShifts = () => {
       if (Array.isArray(input)) await saveMyShifts(input);
       else await saveMyShiftSeries(input);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-shifts"] }),
+    onSuccess: () => invalidateMySchedules(queryClient),
   });
 };
 
@@ -135,9 +147,32 @@ export const useDeleteMyShift = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteMyShift,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-shifts"] }),
+    onSuccess: () => invalidateMySchedules(queryClient),
   });
 };
+
+export const useDeleteMySchedule = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteMySchedule,
+    onSuccess: () => invalidateMySchedules(queryClient),
+  });
+};
+
+export const useMoveMySchedule = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: moveMySchedule,
+    onSuccess: () => invalidateMySchedules(queryClient),
+  });
+};
+
+function invalidateMySchedules(client: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: ["my-shifts"] }),
+    client.invalidateQueries({ queryKey: ["my-schedules"] }),
+  ]);
+}
 
 export const useSubscribeToFriend = () => {
   const queryClient = useQueryClient();

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { isValid, parseISO } from 'date-fns';
 import { Between, EntityManager, In, IsNull, LessThanOrEqual, MoreThanOrEqual, Not, Repository } from 'typeorm';
@@ -38,6 +38,20 @@ function listed({ id, userId, date, start, end, note }: Shift): ListedShift {
   return { id, userId, date, start, end, note };
 }
 
+function moveRecurrence(recurrence: ShiftRecurrence, offset: number): ShiftRecurrence {
+  const { rule, exceptions } = recurrence;
+  const days = offset / DAY_MS;
+  return {
+    ...recurrence,
+    rule: rule.type === 'weekdays'
+      ? { ...rule, days: rule.days.map((day) => ((day + days) % 7 + 7) % 7) }
+      : rule,
+    exceptions: Object.fromEntries(Object.entries(exceptions).map(([date, value]) => [
+      dateString(timestamp(date) + offset), value,
+    ])),
+  };
+}
+
 @Injectable()
 export class ShiftsService {
   private sqliteWrites = Promise.resolve();
@@ -48,6 +62,57 @@ export class ShiftsService {
 
   list(userId: string, from?: string, to?: string) {
     return this.listForUsers([userId], from, to);
+  }
+
+  async listSchedules(userId: string) {
+    const rows = await this.shifts.find({
+      where: { userId },
+      order: { date: 'DESC', start: 'ASC', id: 'ASC' },
+    });
+    return rows.map((row) => ({
+      ...listed(row),
+      rule: row.recurrence?.rule ?? null,
+      presetName: row.recurrence?.presetName ?? null,
+      throughDate: row.throughDate,
+    }));
+  }
+
+  async moveSchedule(userId: string, id: string, date: string) {
+    this.assertDate(date);
+    if (!UUID.test(id)) throw new NotFoundException();
+
+    await this.write(userId, async (manager) => {
+      const row = await manager.findOneBy(Shift, { id, userId });
+      if (!row) throw new NotFoundException();
+      if (date === row.date) return;
+
+      if (row.recurrence && row.throughDate) {
+        const offset = timestamp(date) - timestamp(row.date);
+        const throughDate = dateString(timestamp(row.throughDate) + offset);
+        this.assertDate(throughDate);
+        row.throughDate = throughDate;
+        row.recurrence = moveRecurrence(row.recurrence, offset);
+      } else {
+        const target = { userId, date, start: row.start };
+        const stored = await manager.existsBy(Shift, { ...target, recordKey: SINGLE });
+        const recurring = await this.seriesShifts(manager, [userId], { from: date, to: date });
+        const occurrence = recurring.get(ownerSlot(target));
+        if (stored || (occurrence && !occurrence.cancelled)) {
+          throw new ConflictException('A shift already starts at this time on the selected date');
+        }
+      }
+
+      row.date = date;
+      await manager.save(row);
+    });
+  }
+
+  async removeSchedule(userId: string, id: string) {
+    if (!UUID.test(id)) return { deleted: false };
+    return this.write(userId, async (manager) => {
+      const result = await manager.delete(Shift, { id, userId });
+      return { deleted: Boolean(result.affected) };
+    });
   }
 
   async listForUsers(userIds: string[], from?: string, to?: string) {
@@ -115,10 +180,14 @@ export class ShiftsService {
     const toDate = dateString(timestamp(dto.date) + (SERIES_DAYS - 1) * DAY_MS);
     this.assertDate(toDate);
     await this.write(userId, async (manager) => {
+      // A retried request must find the series even if its start date was moved.
+      if (await manager.existsBy(Shift, { userId, recordKey: dto.requestId })) return;
       const latest = await manager.findOne(Shift, { where: { userId }, select: { revision: true }, order: { revision: 'DESC' } });
+      const presetName = dto.presetName?.trim();
       await manager.createQueryBuilder().insert().into(Shift).values({
         userId, date: dto.date, throughDate: toDate, recordKey: dto.requestId,
-        revision: (latest?.revision ?? 0) + 1, recurrence: { rule: dto.rule.toRule(), exceptions: {} },
+        revision: (latest?.revision ?? 0) + 1,
+        recurrence: { rule: dto.rule.toRule(), exceptions: {}, ...(presetName && { presetName }) },
         start: dto.start, end: dto.end, note: dto.note ?? null,
       }).orIgnore().execute();
     });

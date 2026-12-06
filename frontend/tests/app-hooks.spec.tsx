@@ -48,6 +48,14 @@ it("uses an existing device without registering again", async () => {
   expect(mocks.register).not.toHaveBeenCalled();
   expect(container.textContent).toBe("ready");
 });
+it("registers again if the device that it registered is subsequently cleared", async () => {
+  await act(async () => root.render(<DeviceHarness />));
+  expect(mocks.register).toHaveBeenCalledTimes(1);
+
+  await act(async () => useDeviceStore.getState().actions.setDevice(null));
+  expect(mocks.register).toHaveBeenCalledTimes(2);
+  expect(container.textContent).toBe("ready");
+});
 it.each([new Error("offline"), "unknown"])("reports registration failures", async (error) => {
   mocks.register.mockRejectedValue(error);
   await act(async () => root.render(<DeviceHarness />));

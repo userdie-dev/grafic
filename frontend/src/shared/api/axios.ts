@@ -12,4 +12,23 @@ http.interceptors.request.use((config) => {
   return config;
 });
 
-http.interceptors.response.use((response) => response.data);
+let attemptedLocalRecovery = false;
+
+http.interceptors.response.use(
+  (response) => response.data,
+  (error: unknown) => {
+    if (import.meta.env.DEV && !attemptedLocalRecovery && axios.isAxiosError(error) && error.response?.status === 401 && error.config) {
+      const { device, actions } = useDeviceStore.getState();
+      const url = http.getUri(error.config);
+      if (device && error.config.headers.get("Authorization") === `Bearer ${device.token}` && URL.canParse(url)) {
+        const { hostname } = new URL(url);
+        if (["localhost", "127.0.0.1", "[::1]"].includes(hostname)) {
+          // Reset a stale local token without replaying the failed request.
+          attemptedLocalRecovery = true;
+          actions.setDevice(null);
+        }
+      }
+    }
+    return Promise.reject(error);
+  },
+);

@@ -32,6 +32,11 @@ export class UpsertShiftsDto {
   shifts: ShiftDto[];
 }
 
+export class MoveScheduleDto {
+  @Matches(DATE_RE, { message: 'date must be YYYY-MM-DD' })
+  date: string;
+}
+
 class ShiftRuleDto {
   @IsIn(['weekly', 'cycle', 'weekdays'])
   type: ShiftRule['type'];
@@ -68,6 +73,11 @@ class ShiftRuleDto {
 export class SaveShiftSeriesDto extends ShiftDto {
   @IsUUID('4')
   requestId: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  presetName?: string;
 
   @IsDefined()
   @IsObject()

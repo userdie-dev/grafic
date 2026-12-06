@@ -5,7 +5,7 @@ export interface DeviceState {
 }
 
 export interface DeviceActions {
-  setDevice: (device: Device) => void;
+  setDevice: (device: Device | null) => void;
 }
 
 export interface DeviceStore extends DeviceState {

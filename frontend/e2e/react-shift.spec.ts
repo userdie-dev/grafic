@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import type { MySchedule, ShiftSeriesInput } from "../src/shared/api/api.dto";
 
 test("сохраняет смену и отображает её после перезагрузки", async ({ app, api }) => {
   await app.getByRole("button", { name: "Добавить смену" }).click();
@@ -18,6 +19,38 @@ test("отмена не сохраняет смену", async ({ app, api }) => 
   await app.getByRole("button", { name: "Отмена", exact: true }).click();
   await expect(app.getByRole("dialog")).toHaveCount(0);
   expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);
+});
+
+test("открывает мои графики, переносит смену и удаляет её", async ({ app }) => {
+  const edit = app.getByRole("button", { name: "Редактировать", exact: true });
+  await expect(edit).toHaveCount(0);
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await app.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await expect(app.getByRole("dialog")).toHaveCount(0);
+
+  const calendar = app.getByRole("img", { name: "Моя рабочая смена" });
+  await edit.click();
+  const drawer = app.getByRole("dialog", { name: "Мои графики" });
+  await expect(drawer.getByText("10.03.2026", { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: "Перенести" }).click();
+  await drawer.getByRole("button", { name: /Открыть календарь переноса/ }).click();
+  const datePicker = app.getByRole("application", { name: /Календарь переноса/ });
+  await datePicker.getByRole("button", { name: /12 марта 2026/ }).click();
+  await drawer.getByRole("button", { name: "Сохранить дату" }).click();
+  await expect(drawer.getByText("12.03.2026", { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: "Закрыть" }).click();
+  await expect(calendar.locator("../../..").getByText("12", { exact: true })).toBeVisible();
+
+  await app.reload();
+  await edit.click();
+  await expect(drawer.getByText("12.03.2026", { exact: true })).toBeVisible();
+  await drawer.getByRole("button", { name: "Удалить", exact: true }).click();
+  await expect(drawer.getByText("Удалить эту смену?")).toBeVisible();
+  await drawer.getByRole("button", { name: "Удалить", exact: true }).click();
+  await expect(drawer.getByText("У вас пока нет графиков.")).toBeVisible();
+  await drawer.getByRole("button", { name: "Закрыть" }).click();
+  await expect(calendar).toHaveCount(0);
+  await expect(edit).toHaveCount(0);
 });
 
 test("оставляет форму при ошибке и сохраняет заметку после повторной попытки", async ({ app, api }) => {
@@ -41,10 +74,19 @@ test("оставляет форму при ошибке и сохраняет з
   await expect.poll(() => api.shiftsOf(api.users[0]!.id)[0]?.note).toBe("Ночная смена");
 });
 
-test("отправляет еженедельный пресет одной серией", async ({ app, api }) => {
-  await app.route("http://localhost:3000/me/shifts/series", (route) => route.fulfill({
-    status: 204, headers: { "access-control-allow-origin": "*" },
+test("сохраняет еженедельный пресет и показывает его одной карточкой", async ({ app, api }) => {
+  let savedSchedules: MySchedule[] = [];
+  await app.route("http://localhost:3000/me/shifts/schedules", (route) => route.fulfill({
+    headers: { "access-control-allow-origin": "*" }, json: savedSchedules,
   }));
+  await app.route("http://localhost:3000/me/shifts/series", (route) => {
+    const { requestId, ...saved }: ShiftSeriesInput = route.request().postDataJSON();
+    savedSchedules = [{
+      ...saved, id: requestId, userId: api.users[0]!.id, note: null,
+      presetName: saved.presetName ?? null, throughDate: "2027-03-10",
+    }];
+    return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } });
+  });
   await app.getByRole("button", { name: "Добавить смену" }).click();
   await app.getByRole("button", { name: "Тип графика" }).click();
   await app.getByRole("option", { name: "Пресет", exact: true }).click();
@@ -52,11 +94,20 @@ test("отправляет еженедельный пресет одной се
   await app.getByRole("option", { name: "Обычный", exact: true }).click();
   const request = app.waitForRequest((item) => item.url().endsWith("/me/shifts/series") && item.method() === "PUT");
   await app.getByRole("button", { name: "Сохранить", exact: true }).click();
-  expect((await request).postDataJSON()).toEqual({
-    requestId: expect.any(String), date: "2026-03-10", start: "09:00", end: "18:00", rule: { type: "weekly" },
+  const { requestId, ...saved } = (await request).postDataJSON();
+  expect(requestId).toEqual(expect.any(String));
+  expect(saved).toEqual({
+    date: "2026-03-10", start: "09:00", end: "18:00", rule: { type: "weekly" }, presetName: "Обычный",
   });
   await expect(app.getByRole("dialog")).toHaveCount(0);
   expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);
+
+  await app.getByRole("button", { name: "Редактировать", exact: true }).click();
+  const drawer = app.getByRole("dialog", { name: "Мои графики" });
+  const cards = drawer.getByRole("listitem");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByText("Обычный", { exact: true })).toBeVisible();
+  await expect(cards.getByText("10.03.2026 — 10.03.2027", { exact: true })).toBeVisible();
 });
 
 test("открывает диаграмму выбранного дня и отмечает праздник", async ({ app }) => {
@@ -91,9 +142,11 @@ test("открывает диаграмму выбранного дня и от�
   await app.keyboard.press("Escape");
   await expect(app.getByRole("img", { name: "Моя рабочая смена" })).toHaveCount(1);
   await app.locator(".calendar__cell[data-today=true]").click();
-  await expect(app.getByRole("dialog")).toBeVisible();
+  await app.getByRole("button", { name: "Следующий день" }).click();
   await app.keyboard.press("Escape");
   await expect(app.getByTitle("Международный женский день")).toBeVisible();
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  await expect(app.getByRole("heading", { name: "Добавить смену — 11.03.2026" })).toBeVisible();
 });
 
 test("учитывает настройки общих свободных дней и часов", async ({ app, api }) => {

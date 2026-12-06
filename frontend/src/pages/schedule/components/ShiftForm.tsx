@@ -31,7 +31,7 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
       if (values.mode === "single" || rule.type === "once") {
         await save.mutateAsync([shift]);
       } else {
-        const series = { ...shift, rule };
+        const series = { ...shift, rule, presetName: selectedPreset.label };
         const payload = JSON.stringify(series);
         if (seriesRequest.current?.payload !== payload) {
           seriesRequest.current = { payload, id: crypto.randomUUID() };

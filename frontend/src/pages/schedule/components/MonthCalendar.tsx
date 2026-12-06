@@ -1,4 +1,4 @@
-import { Button, Calendar, ToggleButton } from "@heroui/react";
+import { Calendar } from "@heroui/react";
 import {
   getLocalTimeZone,
   parseDate,
@@ -7,36 +7,31 @@ import {
 } from "@internationalized/date";
 import { useState } from "react";
 import { UsersRound } from "lucide-react";
-import { I18nProvider } from "react-aria-components";
 import { useGetGroups } from "../../groups/store/groups.hooks";
 import { commonFreeWindows } from "@/shared/lib/freeHours";
 import { holidayName } from "@/shared/lib/holidays";
-import {
-  useGetFreeDays,
-  useGetFreeHours,
-  useSettingsActions,
-} from "../../settings/store/settings/settings.hooks";
 import { useCalendarSchedule } from "../store/calendar.hooks";
-import { useGetFriends } from "../store/friends.hooks";
 import DayChart from "./DayChart";
 
 export default function MonthCalendar({
+  selectedDate,
   onSelectDate,
+  showFreeDays,
+  showFreeHours,
 }: {
-  onSelectDate: (date: string) => void;
+  selectedDate: CalendarDate;
+  onSelectDate: (date: CalendarDate) => void;
+  showFreeDays: boolean;
+  showFreeHours: boolean;
 }) {
   const currentDate = today(getLocalTimeZone());
   const [focusedDate, setFocusedDate] = useState<CalendarDate>(currentDate);
-  const [selectedDate, setSelectedDate] = useState<CalendarDate>(currentDate);
   const [chartDate, setChartDate] = useState<string | null>(null);
-  const showFreeDays = useGetFreeDays();
-  const showFreeHours = useGetFreeHours();
   const groups = useGetGroups();
-  const friends = useGetFriends();
   const groupedFriends = new Set(groups.flatMap((group) => group.users));
   const monthStart = focusedDate.set({ day: 1 });
   const monthEnd = monthStart.add({ months: 1 }).subtract({ days: 1 });
-  const { entries, loaded, peopleCount, isError } = useCalendarSchedule(
+  const { entries, loaded, peopleCount } = useCalendarSchedule(
     monthStart.toString(),
     monthEnd.toString(),
   );
@@ -44,12 +39,8 @@ export default function MonthCalendar({
     focusedDate.year === currentDate.year &&
     focusedDate.month === currentDate.month;
 
-  const freeDays = useGetFreeDays();
-  const freeHours = useGetFreeHours();
-  const { setFreeDays, setFreeHours } = useSettingsActions();
-
   return (
-    <I18nProvider locale="ru-RU">
+    <>
       <Calendar
         aria-label="Календарь расписания"
         className="schedule-calendar"
@@ -58,7 +49,7 @@ export default function MonthCalendar({
         onFocusChange={setFocusedDate}
         value={selectedDate}
         onChange={(date) => {
-          if (date) setSelectedDate(date);
+          if (date) onSelectDate(date);
         }}
       >
         <Calendar.Header className="schedule-calendar__header">
@@ -84,13 +75,27 @@ export default function MonthCalendar({
                 (entry) => entry.shift.date === key,
               );
               const holiday = holidayName(key);
-              const working = dayEntries.some((entry) => entry.personId === "me");
-              const workingFriends = Array.from(new Map(dayEntries
-                .filter((entry) => entry.personId !== "me" && !groupedFriends.has(entry.personId))
-                .map((entry) => [entry.personId, entry])).values());
-              const workingGroups = groups.filter((group) => dayEntries.some(
-                (entry) => entry.personId !== "me" && group.users.includes(entry.personId),
-              ));
+              const working = dayEntries.some(
+                (entry) => entry.personId === "me",
+              );
+              const workingFriends = Array.from(
+                new Map(
+                  dayEntries
+                    .filter(
+                      (entry) =>
+                        entry.personId !== "me" &&
+                        !groupedFriends.has(entry.personId),
+                    )
+                    .map((entry) => [entry.personId, entry]),
+                ).values(),
+              );
+              const workingGroups = groups.filter((group) =>
+                dayEntries.some(
+                  (entry) =>
+                    entry.personId !== "me" &&
+                    group.users.includes(entry.personId),
+                ),
+              );
               const common = loaded && peopleCount >= 2;
               const freeDay = common && showFreeDays && dayEntries.length === 0;
               const freeHours =
@@ -116,7 +121,12 @@ export default function MonthCalendar({
                   </span>
                   <span className="schedule-calendar__markers">
                     {working && (
-                      <span className="schedule-calendar__work" role="img" aria-label="Моя рабочая смена" title="Моя рабочая смена" />
+                      <span
+                        className="schedule-calendar__work"
+                        role="img"
+                        aria-label="Моя рабочая смена"
+                        title="Моя рабочая смена"
+                      />
                     )}
                     {workingFriends.map((friend) => (
                       <span
@@ -129,8 +139,17 @@ export default function MonthCalendar({
                       />
                     ))}
                     {workingGroups.map((group) => (
-                      <span key={group.id} role="img" aria-label={`Работает группа: ${group.title}`} title={group.title}>
-                        <UsersRound size={14} style={{ color: group.color }} aria-hidden="true" />
+                      <span
+                        key={group.id}
+                        role="img"
+                        aria-label={`Работает группа: ${group.title}`}
+                        title={group.title}
+                      >
+                        <UsersRound
+                          size={14}
+                          style={{ color: group.color }}
+                          aria-hidden="true"
+                        />
                       </span>
                     ))}
                   </span>
@@ -141,34 +160,6 @@ export default function MonthCalendar({
         </Calendar.Grid>
       </Calendar>
 
-      {friends.length > 0 && (
-        <div className="flex gap-2 my-2 justify-between">
-          <ToggleButton
-            className="w-full"
-            isSelected={freeDays}
-            onChange={setFreeDays}
-          >
-            Свободные дни
-          </ToggleButton>
-
-          <ToggleButton
-            className="w-full"
-            isSelected={freeHours}
-            onChange={setFreeHours}
-          >
-            Свободные часы
-          </ToggleButton>
-        </div>
-      )}
-
-      <Button
-        size="lg"
-        className="min-h-12 w-full shrink-0"
-        onPress={() => onSelectDate(selectedDate.toString())}
-      >
-        + Добавить смену
-      </Button>
-
       {chartDate && (
         <DayChart
           date={chartDate}
@@ -176,12 +167,12 @@ export default function MonthCalendar({
           onDateChange={(date) => {
             const nextDate = parseDate(date);
             setChartDate(date);
-            setSelectedDate(nextDate);
+            onSelectDate(nextDate);
             setFocusedDate(nextDate);
           }}
           onClose={() => setChartDate(null)}
         />
       )}
-    </I18nProvider>
+    </>
   );
 }

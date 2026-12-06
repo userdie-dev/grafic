@@ -50,7 +50,7 @@ const getDatabaseConfig = () => {
     // Must come first so .env is loaded before getDatabaseConfig() runs.
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: ['.env', 'backend/.env'],
+      envFilePath: ['.env.local', 'backend/.env.local', '.env', 'backend/.env'],
       ignoreEnvFile: process.env.NODE_ENV === 'test' || !!process.env.VITEST,
     }),
     TypeOrmModule.forRoot(getDatabaseConfig()),

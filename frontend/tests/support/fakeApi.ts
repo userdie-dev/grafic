@@ -119,6 +119,31 @@ export class FakeApi {
       }
     }
 
+    if (path === '/me/shifts/schedules' && method === 'GET') {
+      const schedules = this.shiftsOf(me.id).map((shift) => ({
+        ...shift, userId: me.id, rule: null, presetName: null, throughDate: null,
+      }));
+      return ok(schedules.sort((a, b) => b.date.localeCompare(a.date) || a.start.localeCompare(b.start)));
+    }
+
+    const schedule = path.match(/^\/me\/shifts\/schedules\/([^/]+)$/)
+    if (schedule && (method === 'PUT' || method === 'DELETE')) {
+      const mine = this.shifts.get(me.id)
+      const entry = [...(mine?.entries() ?? [])].find(([, shift]) => shift.id === schedule[1])
+      if (method === 'DELETE') return ok({ deleted: entry ? mine!.delete(entry[0]) : false })
+      if (!entry) return fail(404, 'Not Found')
+
+      const [oldKey, shift] = entry
+      const date = (req.body as { date?: string } | undefined)?.date
+      if (!date || !DATE_RE.test(date)) return fail(400, 'Invalid date')
+      const newKey = `${date}|${shift.start}`
+      if (oldKey === newKey) return ok(undefined, 204)
+      if (mine!.has(newKey)) return fail(409, 'A shift already starts at this time on the selected date')
+      mine!.delete(oldKey)
+      mine!.set(newKey, { ...shift, date })
+      return ok(undefined, 204)
+    }
+
     const del = path.match(/^\/me\/shifts\/([^/]+)$/)
     if (del && method === 'DELETE') {
       const mine = this.shifts.get(me.id)

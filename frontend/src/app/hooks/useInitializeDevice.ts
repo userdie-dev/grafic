@@ -11,10 +11,12 @@ export function useInitializeDevice() {
   useEffect(() => {
     if (device || registrationStarted.current) return;
     registrationStarted.current = true;
-    void registerDeviceForPlatform(device).then(setDevice).catch((error: unknown) => {
-      registrationStarted.current = false;
-      toast.danger(error instanceof Error ? error.message : "Не удалось сгенерировать ID устройства. Попробуйте ещё раз.");
-    });
+    void registerDeviceForPlatform(device)
+      .then(setDevice)
+      .catch((error: unknown) => {
+        toast.danger(error instanceof Error ? error.message : "Не удалось сгенерировать ID устройства. Попробуйте ещё раз.");
+      })
+      .finally(() => { registrationStarted.current = false; });
   }, [device, setDevice]);
 
   return device === null;

@@ -7,6 +7,7 @@ export type ShiftRule =
 
 export type ShiftRecurrence = {
   rule: ShiftRule;
+  presetName?: string;
   // Missing dates use the series defaults; null cancels that occurrence.
   exceptions: Record<string, { end: string; note: string | null } | null>;
 };

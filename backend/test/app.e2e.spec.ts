@@ -151,6 +151,58 @@ describe('API', () => {
       expect((await list()).body).toEqual([expect.objectContaining({ end: '20:00' })]);
     });
 
+    it('lists, moves and deletes a whole series without losing occurrence edits or cancellations', async () => {
+      const owner = await register();
+      const friend = await register();
+      const payload = {
+        requestId: randomUUID(), date: '2030-01-01', start: '09:00', end: '18:00',
+        rule: { type: 'weekdays', days: [2] }, presetName: 'Мой недельный график',
+      };
+      const save = () => http().put('/me/shifts/series').set(auth(owner.token)).send(payload).expect(204);
+      const calendar = () => http().get('/me/shifts?from=2030-01-01&to=2030-01-16').set(auth(owner.token)).expect(200);
+      const list = () => http().get('/me/shifts/schedules').set(auth(owner.token)).expect(200);
+      await save();
+      const schedules = (await list()).body;
+      expect(schedules).toEqual([expect.objectContaining({ presetName: payload.presetName, rule: payload.rule })]);
+      const [{ id }] = schedules;
+      const [first, second] = (await calendar()).body;
+      await http().put('/me/shifts').set(auth(owner.token))
+        .send({ shifts: [{ date: first.date, start: first.start, end: '17:00', note: 'edited' }] }).expect(200);
+      await http().delete(`/me/shifts/${second.id}`).set(auth(owner.token)).expect(200);
+
+      const path = `/me/shifts/schedules/${id}`;
+      await http().put(path).set(auth(friend.token)).send({ date: '2030-01-02' }).expect(404);
+      await http().put(path).set(auth(owner.token)).send({ date: '2030-01-02' }).expect(204);
+      await save();
+      expect((await list()).body).toEqual([expect.objectContaining({
+        id, date: '2030-01-02', throughDate: '2031-01-02', rule: { type: 'weekdays', days: [3] },
+        presetName: payload.presetName,
+      })]);
+      expect((await calendar()).body).toEqual([
+        expect.objectContaining({ date: '2030-01-02', end: '17:00', note: 'edited' }),
+        expect.objectContaining({ date: '2030-01-16', end: '18:00' }),
+      ]);
+
+      await http().delete(path).set(auth(friend.token)).expect(200, { deleted: false });
+      await http().delete(path).set(auth(owner.token)).expect(200, { deleted: true });
+      expect((await list()).body).toEqual([]);
+      expect((await calendar()).body).toEqual([]);
+    });
+
+    it('moves a single shift atomically without overwriting another shift', async () => {
+      const owner = await register();
+      const response = await http().put('/me/shifts').set(auth(owner.token)).send({ shifts: [
+        { date: '2030-01-01', start: '09:00', end: '18:00', note: 'keep' },
+        { date: '2030-01-02', start: '09:00', end: '16:00' },
+      ] }).expect(200);
+      const [first, second] = response.body;
+      const path = `/me/shifts/schedules/${first.id}`;
+      await http().put(path).set(auth(owner.token)).send({ date: '2030-01-02' }).expect(409);
+      await http().put(path).set(auth(owner.token)).send({ date: '2030-01-03' }).expect(204);
+      const { body } = await http().get('/me/shifts').set(auth(owner.token)).expect(200);
+      expect(body).toEqual([second, { ...first, date: '2030-01-03' }]);
+    });
+
     it('validates the recurring rule before storing it', async () => {
       const owner = await register();
       const payload = { requestId: randomUUID(), date: '2030-01-01', start: '09:00', end: '18:00' };

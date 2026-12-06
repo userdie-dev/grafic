@@ -43,8 +43,10 @@ const DAY_NAMES = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
 const dayName = (d: number) => DAY_NAMES[d]!
 
 export function describe(p: Preset): string {
-  if (p.hint) return p.hint
-  const r = p.rule
+  return p.hint || describeRule(p.rule)
+}
+
+export function describeRule(r: Preset['rule']): string {
   if (r.type === 'cycle') return `${r.work} раб., ${r.off} вых., начиная с выбранного дня`
   if (r.type === 'weekdays') return `Рабочие дни: ${[1, 2, 3, 4, 5, 6, 0].filter((d) => r.days.includes(d)).map(dayName).join(', ')}`
   return ''

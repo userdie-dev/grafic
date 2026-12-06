@@ -3,6 +3,7 @@ import type {
   DeleteResult,
   Device,
   FriendSchedule,
+  MySchedule,
   ShareCode,
   Shift,
   ShiftInput,
@@ -48,6 +49,15 @@ export const saveMyShiftSeries = (series: ShiftSeriesInput) =>
 
 export const deleteMyShift = (id: string) =>
   http.delete<DeleteResult, DeleteResult>(`/me/shifts/${encodeURIComponent(id)}`);
+
+export const getMySchedules = () =>
+  http.get<MySchedule[], MySchedule[]>("/me/shifts/schedules");
+
+export const moveMySchedule = ({ id, date }: { id: string; date: string }) =>
+  http.put<never, void>(`/me/shifts/schedules/${encodeURIComponent(id)}`, { date });
+
+export const deleteMySchedule = (id: string) =>
+  http.delete<DeleteResult, DeleteResult>(`/me/shifts/schedules/${encodeURIComponent(id)}`);
 
 export const getSubscriptions = () =>
   http.get<Subscription[], Subscription[]>("/subscriptions");

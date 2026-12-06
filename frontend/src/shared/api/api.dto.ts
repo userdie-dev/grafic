@@ -22,6 +22,13 @@ export type ShiftInput = Omit<Shift, "id" | "userId" | "note"> & {
 export type ShiftSeriesInput = ShiftInput & {
   requestId: string;
   rule: RecurringShiftRule;
+  presetName?: string;
+};
+
+export type MySchedule = Shift & {
+  rule: RecurringShiftRule | null;
+  presetName: string | null;
+  throughDate: string | null;
 };
 
 export type Subscription = {
