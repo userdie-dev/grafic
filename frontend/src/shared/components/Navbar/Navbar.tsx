@@ -54,10 +54,7 @@ export default function Navbar() {
           const separated = !isMobile && route.path === "/settings";
 
           return (
-            <li
-              key={route.path}
-              className={separated ? "mt-auto" : undefined}
-            >
+            <li key={route.path} className={separated ? "mt-auto" : undefined}>
               {separated && <Separator isDecorative className="mb-3" />}
               <RouteItem {...route} isMobile={isMobile} />
             </li>
