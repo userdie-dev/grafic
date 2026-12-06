@@ -20,7 +20,15 @@ export default function RouteItem({
       to={path}
       className={({ isActive }) => {
         if (isMobile) {
-          return `flex flex-col items-center gap-0.5 ${isActive ? "text-primary" : "text-gray-500"}`;
+          return `flex h-full min-h-13 flex-col items-center justify-center gap-1 rounded-2xl
+          py-1 text-center
+          focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--text-primary)
+          motion-safe:transition-colors
+          ${
+            isActive
+              ? "bg-(--text-primary)/10 text-primary inset-ring-1 inset-ring-(--text-primary)/40"
+              : "text-muted active:bg-surface-secondary"
+          }`;
         }
 
         return `flex min-h-12 items-center gap-3 rounded-xl px-3
@@ -35,16 +43,29 @@ export default function RouteItem({
         }`;
       }}
     >
-      <Icon
-        aria-hidden="true"
-        className={`shrink-0 ${isMobile ? "size-6.5" : "size-5"}`}
-      />
+      {({ isActive }) => (
+        <>
+          <Icon
+            aria-hidden="true"
+            className={`shrink-0 ${
+              isMobile
+                ? `size-5.5 ${isActive ? "stroke-[2.2]" : "stroke-[1.8]"}`
+                : "size-5"
+            }`}
+          />
 
-      <Typography
-        className={`leading-normal text-inherit ${isMobile ? "text-xs" : "text-sm"}`}
-      >
-        {title}
-      </Typography>
+          <Typography
+            className={`text-inherit ${
+              isMobile
+                ? `wrap-anywhere text-[clamp(0.625rem,3.3cqi,0.75rem)] leading-tight tracking-tight
+                  ${isActive ? "font-bold" : "font-semibold"}`
+                : "text-sm leading-normal"
+            }`}
+          >
+            {title}
+          </Typography>
+        </>
+      )}
     </NavLink>
   );
 }

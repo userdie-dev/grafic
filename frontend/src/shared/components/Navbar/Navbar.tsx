@@ -25,7 +25,7 @@ export default function Navbar() {
       aria-label="Основная навигация"
       className={`shrink-0 ${
         isMobile
-          ? "w-full"
+          ? "@container -mx-2 rounded-3xl border border-border bg-surface px-1 py-1.5 shadow-md shadow-black/10 dark:shadow-black/30"
           : "flex w-52 flex-col overflow-y-auto rounded-3xl bg-surface p-3 shadow-lg lg:w-60"
       }`}
     >
@@ -46,9 +46,7 @@ export default function Navbar() {
       )}
 
       <ul
-        className={`flex ${
-          isMobile ? "justify-between gap-4" : "flex-1 flex-col gap-1.5"
-        }`}
+        className={isMobile ? "grid grid-cols-5 gap-0.5" : "flex flex-1 flex-col gap-1.5"}
       >
         {routes.map((route) => {
           const separated = !isMobile && route.path === "/settings";
