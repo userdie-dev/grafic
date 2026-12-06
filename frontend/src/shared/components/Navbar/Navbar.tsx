@@ -1,4 +1,7 @@
-import RouteItem, { RouteItemProps } from "./RouteItem";
+import appIcon from "@/shared/assets/app-icon.png";
+import { useMediaQuery } from "@/shared/lib/mediaQuery";
+import { Separator, Typography } from "@heroui/react";
+import RouteItem, { type RouteItemProps } from "./RouteItem";
 import {
   CalendarDays,
   UsersRound,
@@ -8,7 +11,8 @@ import {
 } from "lucide-react";
 
 export default function Navbar() {
-  const routes: RouteItemProps[] = [
+  const { isMobile } = useMediaQuery();
+  const routes: Omit<RouteItemProps, "isMobile">[] = [
     { title: "Календарь", path: "/schedule", icon: CalendarDays },
     { title: "Группы", path: "/groups", icon: UsersRound },
     { title: "Пресеты", path: "/presets", icon: ListChecks },
@@ -17,17 +21,48 @@ export default function Navbar() {
   ];
 
   return (
-    <nav className="w-full">
-      <ul className="flex gap-4 justify-between">
-        {routes.map((route) => (
-          <li key={route.path}>
-            <RouteItem
-              title={route.title}
-              path={route.path}
-              icon={route.icon}
+    <nav
+      aria-label="Основная навигация"
+      className={`shrink-0 ${
+        isMobile
+          ? "w-full"
+          : "flex w-52 flex-col overflow-y-auto rounded-3xl bg-surface p-3 shadow-lg lg:w-60"
+      }`}
+    >
+      {!isMobile && (
+        <>
+          <div className="flex items-center gap-3 px-2 pt-2 pb-4">
+            <img
+              src={appIcon}
+              alt=""
+              width={40}
+              height={40}
+              className="size-10 shrink-0 rounded-xl"
             />
-          </li>
-        ))}
+            <Typography weight="bold">График смен</Typography>
+          </div>
+          <Separator isDecorative className="mb-3" />
+        </>
+      )}
+
+      <ul
+        className={`flex ${
+          isMobile ? "justify-between gap-4" : "flex-1 flex-col gap-1.5"
+        }`}
+      >
+        {routes.map((route) => {
+          const separated = !isMobile && route.path === "/settings";
+
+          return (
+            <li
+              key={route.path}
+              className={separated ? "mt-auto" : undefined}
+            >
+              {separated && <Separator isDecorative className="mb-3" />}
+              <RouteItem {...route} isMobile={isMobile} />
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
