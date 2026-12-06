@@ -33,18 +33,19 @@ export default function ThemeSettings() {
       <div
         role="radiogroup"
         aria-label="Тема приложения"
-        className="divide-y divide-muted/20"
+        className="divide-y divide-muted/20 @3xl:grid @3xl:grid-cols-3 @3xl:gap-2 @3xl:divide-y-0"
       >
         {options.map(({ value, ...option }) => (
           <SettingsRow
             key={value}
             {...option}
+            className="@3xl:gap-2 @3xl:border @3xl:border-border @3xl:aria-checked:border-accent/60 @3xl:aria-checked:bg-accent-soft @3xl:aria-checked:hover:bg-accent-soft"
             role="radio"
             aria-checked={theme === value}
             onClick={() => setTheme(value)}
           >
             <span
-              className={`flex size-6 items-center justify-center rounded-full border-2 ${theme === value ? "border-accent bg-accent text-accent-foreground" : "border-muted/30"}`}
+              className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${theme === value ? "border-accent bg-accent text-accent-foreground" : "border-muted/30"}`}
             >
               {theme === value && (
                 <Check className="size-3.5" strokeWidth={3} />

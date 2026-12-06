@@ -5,6 +5,7 @@ import { format, parseISO } from "date-fns";
 import { CalendarArrowUp, Pencil, Trash } from "lucide-react";
 import { useState } from "react";
 import { useDeleteMySchedule, useMoveMySchedule, useMySchedules } from "@/shared/api/queries";
+import AdaptiveDrawerContent from "@/shared/components/Drawer/AdaptiveDrawerContent";
 import { DeleteButton } from "@/shared/components/DeleteButton/DeleteButton";
 import { BasicSurface } from "@/shared/components/Surface/Surface";
 import { describeRule } from "@/shared/lib/presets";
@@ -54,7 +55,7 @@ function ScheduleDrawer({ schedules, onClose }: { schedules: ReturnType<typeof u
   return (
     <Drawer isOpen onOpenChange={(open) => { if (!open && !pending) onClose(); }}>
       <Drawer.Backdrop isDismissable={!pending} isKeyboardDismissDisabled={pending}>
-        <Drawer.Content placement="bottom">
+        <AdaptiveDrawerContent>
           <Drawer.Dialog>
             <Drawer.Header>
               <Drawer.Heading>Мои графики</Drawer.Heading>
@@ -183,7 +184,7 @@ function ScheduleDrawer({ schedules, onClose }: { schedules: ReturnType<typeof u
               <Button variant="secondary" isDisabled={pending} onPress={onClose}>Закрыть</Button>
             </Drawer.Footer>
           </Drawer.Dialog>
-        </Drawer.Content>
+        </AdaptiveDrawerContent>
       </Drawer.Backdrop>
     </Drawer>
   );

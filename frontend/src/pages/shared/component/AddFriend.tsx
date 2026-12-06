@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import { useState } from "react";
 import {
   Button,
@@ -32,6 +33,7 @@ const codeDefaults = codeSchema.parse({});
 type CodeValues = z.infer<typeof codeSchema>;
 
 export default function AddFriend() {
+  const { isMobile } = useMediaQuery();
   const [isOpen, setIsOpen] = useState(false);
   const friends = useGetFriends();
   const { addFriend } = useFriendsActions();
@@ -73,9 +75,9 @@ export default function AddFriend() {
   }
 
   return (
-    <BasicSurface>
+    <BasicSurface className={`${isMobile ? "" : "border border-border p-5"}`}>
       <div className="flex flex-col gap-4">
-        <Typography>Добавить друга</Typography>
+        <Typography weight="semibold">Добавить друга</Typography>
         <Button className="w-full" onPress={() => setIsOpen(true)}>
           <UserPlus />
           Добавить

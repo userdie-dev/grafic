@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import { BasicSurface } from "@/shared/components/Surface/Surface";
 import { Button, Typography } from "@heroui/react";
 import { RefreshCw } from "lucide-react";
@@ -7,6 +8,7 @@ import { useDeviceActions, useGetDevice } from "@/app/store/device.hooks";
 import { useRegenerateShareCode } from "@/shared/api/queries";
 
 export default function Shared() {
+  const { isMobile } = useMediaQuery();
   const device = useGetDevice();
   const { setDevice } = useDeviceActions();
   const regenerate = useRegenerateShareCode();
@@ -14,9 +16,9 @@ export default function Shared() {
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
 
   return (
-    <BasicSurface>
+    <BasicSurface className={`${isMobile ? "" : "border border-border p-5"}`}>
       <div className="flex flex-col gap-4">
-        <Typography>Поделиться графиком</Typography>
+        <Typography weight="semibold">Поделиться графиком</Typography>
 
         <Button
           variant="secondary"

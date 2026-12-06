@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import { useGetGroups } from "../store/groups.hooks";
 import GroupItem from "../components/GroupItem";
 import { ScrollShadow, Typography } from "@heroui/react";
@@ -7,6 +8,7 @@ type GroupListProps = {
 };
 
 export default function GroupList({ onGroupClick }: GroupListProps) {
+  const { isMobile } = useMediaQuery();
   const groups = useGetGroups();
 
   return (
@@ -17,16 +19,15 @@ export default function GroupList({ onGroupClick }: GroupListProps) {
         </Typography>
       )}
 
-      <ul className="min-h-0 flex-1 flex flex-col">
-        <ScrollShadow className="flex flex-col gap-4">
-          {groups.length > 0 &&
-            groups.map((group) => (
-              <li key={group.id} className="shrink-0">
-                <GroupItem onClick={onGroupClick} group={group} />
-              </li>
-            ))}
-        </ScrollShadow>
-      </ul>
+      <ScrollShadow className="min-h-0 flex-1">
+        <ul className={`grid content-start gap-4 ${isMobile ? "" : "grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]"}`}>
+          {groups.map((group) => (
+            <li key={group.id} className="min-w-0">
+              <GroupItem onClick={onGroupClick} group={group} />
+            </li>
+          ))}
+        </ul>
+      </ScrollShadow>
     </>
   );
 }

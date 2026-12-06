@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Drawer } from "@heroui/react";
-import { ChevronRight, CircleHelp, Info, Wifi } from "lucide-react";
+import AdaptiveDrawerContent from "@/shared/components/Drawer/AdaptiveDrawerContent";
+import { Button, Drawer, Typography } from "@heroui/react";
+import { ChevronRight, CircleHelp, Info } from "lucide-react";
 import calendar from "@/shared/assets/onboarding/calendar.svg";
 import shift from "@/shared/assets/onboarding/shift.svg";
 import share from "@/shared/assets/onboarding/share.svg";
@@ -53,28 +54,28 @@ export default function AboutSettings() {
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-200 text-emerald-800">
             <Info className="size-5" />
           </span>
-          <span className="min-w-0 flex-1 text-base font-semibold leading-tight">
+          <Typography className="min-w-0 flex-1 text-base font-semibold leading-tight">
             Версия приложения
-          </span>
-          <span className="text-sm text-muted">{__APP_VERSION__}</span>
+          </Typography>
+          <Typography type="body-sm" className="text-muted">{__APP_VERSION__}</Typography>
         </div>
       </SettingsSection>
 
       <Drawer isOpen={guideOpen} onOpenChange={setGuideOpen}>
         <Drawer.Backdrop>
-          <Drawer.Content placement="bottom">
+          <AdaptiveDrawerContent>
             <Drawer.Dialog>
               <Drawer.Header>
                 <Drawer.Heading className="text-center">
                   {slide.title}
                 </Drawer.Heading>
               </Drawer.Header>
-              <div className="mt-4 mx-auto flex w-full max-w-md flex-col gap-4 px-4 pb-6">
+              <Drawer.Body className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-2 pb-6">
                 <img src={slide.image} alt="" className="w-full rounded-3xl" />
-                <p className="text-sm text-muted">{slide.text}</p>
-                <p className="text-center text-sm text-muted">
+                <Typography type="body-sm" className="text-muted">{slide.text}</Typography>
+                <Typography type="body-sm" className="text-center text-muted">
                   {index + 1} / {slides.length}
-                </p>
+                </Typography>
                 <div className="flex gap-3">
                   {index > 0 && (
                     <Button
@@ -96,9 +97,9 @@ export default function AboutSettings() {
                     {index === slides.length - 1 ? "Начать" : "Далее"}
                   </Button>
                 </div>
-              </div>
+              </Drawer.Body>
             </Drawer.Dialog>
-          </Drawer.Content>
+          </AdaptiveDrawerContent>
         </Drawer.Backdrop>
       </Drawer>
     </>

@@ -1,5 +1,7 @@
+import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { Typography } from "@heroui/react";
 
 export function SettingsSection({
   title,
@@ -8,10 +10,13 @@ export function SettingsSection({
   title: string;
   children: ReactNode;
 }) {
+  const { isMobile } = useMediaQuery();
   return (
     <section>
-      <h2 className="mb-2 px-3 text-sm font-semibold text-muted">{title}</h2>
-      <div className="divide-y divide-muted/20 overflow-hidden rounded-3xl bg-surface p-1.5 shadow-sm">
+      <Typography type="h2" className={`mb-2 font-semibold ${isMobile ? "px-3 text-sm text-muted" : "px-0 text-base text-foreground"}`}>
+        {title}
+      </Typography>
+      <div className={`divide-y divide-muted/20 overflow-hidden bg-surface shadow-sm ${isMobile ? "rounded-3xl p-1.5" : "rounded-2xl border border-border p-2"}`}>
         {children}
       </div>
     </section>
@@ -29,12 +34,16 @@ export function SettingsRow({
   tint,
   title,
   children,
+  className = "",
   ...props
 }: RowProps) {
+  const { isMobile } = useMediaQuery();
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors active:bg-surface-secondary"
+      className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left
+        focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent
+        active:bg-surface-secondary ${isMobile ? "" : "hover:bg-surface-secondary"} motion-safe:transition-colors ${className}`}
       {...props}
     >
       <span

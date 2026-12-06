@@ -34,6 +34,10 @@ body,
   padding: var(--app-safe-top) var(--app-safe-right) var(--app-safe-bottom) var(--app-safe-left);
 }
 
+.adaptive-drawer .drawer__dialog[data-placement="right"] {
+  width: min(var(--app-drawer-width, 30rem), 85vw);
+}
+
 :root:not(.dark) {
   --background: oklch(0.92 0.008 265);
   --surface: oklch(0.96 0.006 265);

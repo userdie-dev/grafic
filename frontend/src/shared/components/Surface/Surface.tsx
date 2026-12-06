@@ -5,11 +5,11 @@ type BasicSurfaceProps = ComponentProps<typeof Surface>;
 
 export function BasicSurface({
   children,
-  className,
+  className = "",
   ...props
 }: BasicSurfaceProps) {
   return (
-    <Surface variant="default" {...props} className="rounded-xl p-4">
+    <Surface variant="default" {...props} className={`rounded-xl p-4 ${className}`}>
       {children}
     </Surface>
   );

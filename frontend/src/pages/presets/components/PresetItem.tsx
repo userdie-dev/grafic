@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import { BasicSurface } from "@/shared/components/Surface/Surface";
 import { Preset } from "../store/types";
 import { Button, Typography } from "@heroui/react";
@@ -25,22 +26,24 @@ function describe(preset: Preset) {
 }
 
 export default function PresetItem({ preset, onClick }: PresetItemProps) {
+  const { isMobile } = useMediaQuery();
   return (
-    <BasicSurface>
-      <div className="flex flex-col gap-2 relative">
-        <Typography>{preset.label}</Typography>
+    <BasicSurface className={`h-full ${isMobile ? "" : "border border-border"}`}>
+      <div className="flex h-full items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-2">
+          <Typography className="wrap-anywhere" weight="semibold">{preset.label}</Typography>
 
-        <Typography type="body-sm">{describe(preset)}</Typography>
+          <Typography type="body-sm" className="wrap-anywhere">{describe(preset)}</Typography>
 
-        <div className="flex gap-2 items-center">
-          <Clock size={20} />
-
-          <Typography type="body-sm">{preset.day[0]}–{preset.day[1]}</Typography>
+          <div className="flex items-center gap-2">
+            <Clock size={20} className="shrink-0" />
+            <Typography type="body-sm">{preset.day[0]}–{preset.day[1]}</Typography>
+          </div>
         </div>
 
         <Button
           variant="secondary"
-          className="absolute right-0"
+          className="shrink-0"
           onPress={() => onClick({ open: true, id: preset.id })}
         >
           <Pencil />

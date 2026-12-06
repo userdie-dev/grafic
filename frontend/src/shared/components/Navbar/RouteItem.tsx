@@ -31,7 +31,7 @@ export default function RouteItem({
           }`;
         }
 
-        return `flex min-h-12 items-center gap-3 rounded-xl px-3
+        return `flex min-h-11 items-center gap-3 rounded-xl px-3
         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--text-primary)
         motion-safe:transition-colors
         ${

@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import { useGetPresets } from "../store/presets.hooks";
 import PresetItem from "../components/PresetItem";
 import { Typography } from "@heroui/react";
@@ -7,6 +8,7 @@ type PresetListProps = {
 };
 
 export default function PresetList({ onPresetClick }: PresetListProps) {
+  const { isMobile } = useMediaQuery();
   const presets = useGetPresets();
 
   return (
@@ -17,13 +19,12 @@ export default function PresetList({ onPresetClick }: PresetListProps) {
         </Typography>
       )}
 
-      <ul className="min-h-0 flex-1 flex flex-col gap-4 overflow-y-auto">
-        {presets.length > 0 &&
-          presets.map((preset) => (
-            <li key={preset.id} className="shrink-0">
-              <PresetItem onClick={onPresetClick} preset={preset} />
-            </li>
-          ))}
+      <ul className={`grid min-h-0 flex-1 content-start gap-4 overflow-y-auto ${isMobile ? "" : "grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]"}`}>
+        {presets.map((preset) => (
+          <li key={preset.id} className="min-w-0">
+            <PresetItem onClick={onPresetClick} preset={preset} />
+          </li>
+        ))}
       </ul>
     </>
   );

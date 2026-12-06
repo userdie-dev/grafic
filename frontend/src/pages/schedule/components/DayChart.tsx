@@ -7,6 +7,7 @@ import { tooltip } from "@tanstack/charts/tooltip";
 import { addDays, format, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import AdaptiveDrawerContent from "@/shared/components/Drawer/AdaptiveDrawerContent";
 import { shiftSegments } from "@/shared/lib/dayTimeline";
 import type { ScheduleEntry } from "../store/calendar.hooks";
 
@@ -78,7 +79,7 @@ export default function DayChart({ date, entries, onDateChange, onClose }: DayCh
   return (
     <Drawer isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
       <Drawer.Backdrop>
-        <Drawer.Content placement="bottom" className="day-chart-drawer">
+        <AdaptiveDrawerContent className="day-chart-drawer">
           <Drawer.Dialog className="day-chart-dialog">
             <Drawer.Header className="relative mb-3 min-h-9 pr-12">
               <Drawer.CloseTrigger className="!end-0 !top-0 !size-9" aria-label="Закрыть диаграмму смен">
@@ -136,7 +137,7 @@ export default function DayChart({ date, entries, onDateChange, onClose }: DayCh
             </Drawer.Body>
             <Drawer.Footer />
           </Drawer.Dialog>
-        </Drawer.Content>
+        </AdaptiveDrawerContent>
       </Drawer.Backdrop>
     </Drawer>
   );
