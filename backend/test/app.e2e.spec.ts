@@ -103,6 +103,20 @@ describe('API', () => {
   });
 
   describe('subscriptions', () => {
+    it('persists social links and exposes them only through subscribed schedules', async () => {
+      const owner = await register();
+      const subscriber = await register();
+      await http().get('/me/social-links').set(auth(owner.token)).expect(200, { socialLinks: null });
+      await http().put('/me/social-links').set(auth(owner.token)).send({ telegram: 'example', vk: 'https://vk.com/example' }).expect(200);
+      await http().get('/me/social-links').set(auth(owner.token)).expect(200, { socialLinks: { telegram: 'example', vk: 'https://vk.com/example' } });
+      await http().get('/friends/shifts').set(auth(subscriber.token)).expect(200, []);
+      await http().post('/subscriptions').set(auth(subscriber.token)).send({ code: owner.shareCode }).expect(201);
+      const response = await http().get('/friends/shifts').set(auth(subscriber.token)).expect(200);
+      expect(response.body[0].socialLinks).toEqual({ telegram: 'example', vk: 'https://vk.com/example' });
+      await http().put('/me/social-links').set(auth(owner.token)).send({}).expect(200);
+      const updated = await http().get('/friends/shifts').set(auth(subscriber.token)).expect(200);
+      expect(updated.body[0].socialLinks).toEqual({});
+    });
     it('subscribes by code, is idempotent, lists, shows friend shifts and unsubscribes', async () => {
       const owner = await register();
       const sub = await register();

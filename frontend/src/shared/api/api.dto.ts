@@ -25,7 +25,10 @@ export type Subscription = {
 
 export type FriendSchedule = Subscription & {
   shifts: Shift[];
+  socialLinks?: SocialLinks;
 };
+
+export type SocialLinks = Partial<Record<"telegram" | "vk" | "discord" | "steam" | "whatsapp", string>>;
 
 export type ShareCode = {
   shareCode: string;

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Subscription } from '../entities/subscription.entity.js';
 import { User } from '../entities/user.entity.js';
 import { ShiftsService } from '../shifts/shifts.service.js';
@@ -34,6 +34,7 @@ export class SubscriptionsService {
   async friendShifts(user: User, from?: string, to?: string) {
     const subscriptions = await this.subs.find({ where: { subscriberId: user.id } });
     const shifts = await this.shifts.listForUsers(subscriptions.map((sub) => sub.ownerId), from, to);
-    return subscriptions.map((sub) => ({ ...sub, shifts: shifts.filter((shift) => shift.userId === sub.ownerId) }));
+    const owners = subscriptions.length ? await this.users.find({ where: { id: In(subscriptions.map((sub) => sub.ownerId)) } }) : [];
+    return subscriptions.map((sub) => ({ ...sub, socialLinks: owners.find((owner) => owner.id === sub.ownerId)?.socialLinks ?? {}, shifts: shifts.filter((shift) => shift.userId === sub.ownerId) }));
   }
 }

@@ -4,7 +4,7 @@ import * as api from "@/shared/api/api";
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
 vi.mock("@/shared/api/axios", () => ({ http }));
 beforeEach(() => {
-  for (const method of Object.values(http)) method.mockReset().mockResolvedValue({ data: { ok: true } });
+  for (const method of Object.values(http)) method.mockReset().mockResolvedValue({ ok: true });
 });
 it("registers devices and regenerates share codes", async () => {
   expect(await api.registerDevice()).toEqual({ ok: true });

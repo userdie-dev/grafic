@@ -1,5 +1,4 @@
-﻿import { useGetDevice } from "@/app/store/device.hooks";
-import { useFriendSchedules, useMyShifts, useSubscriptions } from "@/shared/api/queries";
+﻿import { useFriendSchedules, useMyShifts, useSubscriptions } from "@/shared/api/queries";
 import type { Shift } from "@/shared/api/api.dto";
 import { useGetFriends } from "./friends.hooks";
 import { demoFriendShifts, isDemoFriend } from "./demo-friends";
@@ -7,11 +6,10 @@ import { demoFriendShifts, isDemoFriend } from "./demo-friends";
 export type ScheduleEntry = { personId: string; name: string; color: string; shift: Shift };
 
 export function useCalendarSchedule(from: string, to: string) {
-  const device = useGetDevice();
   const friends = useGetFriends();
-  const mine = useMyShifts(device?.userId, from, to);
-  const subscriptions = useSubscriptions(device?.userId);
-  const schedules = useFriendSchedules(device?.userId, from, to);
+  const mine = useMyShifts(from, to);
+  const subscriptions = useSubscriptions();
+  const schedules = useFriendSchedules(from, to);
   const entries: ScheduleEntry[] = (mine.data ?? []).map((shift) => ({
     personId: "me", name: "Я", color: "#2563eb", shift,
   }));

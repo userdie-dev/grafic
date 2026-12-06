@@ -16,13 +16,51 @@ import {
   saveMyShifts,
   subscribeToFriend,
   unsubscribeFromFriend,
+  getSocialLinks,
+  saveSocialLinks,
 } from "./api";
-import type { ShiftInput } from "./api.dto";
+import type { ShiftInput, SocialLinks } from "./api.dto";
+import { useIntegrationsStore } from "@/pages/settings/store/integrations/integrations.store";
 import { getAvailableIntegrations, linkIntegration } from "@/pages/settings/models/integrations";
+import { useGetDevice } from "@/app/store/device.hooks";
+
+// Separate caches by credential without exposing tokens in query keys.
+const sessions = new Map<string, number>();
+const useSession = () => {
+  const token = useGetDevice()?.token;
+  if (!token) return undefined;
+  if (!sessions.has(token)) sessions.set(token, sessions.size + 1);
+  return sessions.get(token);
+};
 
 export const FRIEND_SCHEDULE_REFRESH_MS = 5 * 60_000;
 
 export const useDeviceRegistration = () => useMutation({ mutationFn: registerDevice });
+
+export const useSocialLinks = () => {
+  const session = useSession();
+  return useQuery({
+  queryKey: ["social-links", session],
+  enabled: !!session,
+  queryFn: async () => {
+    const links = await getSocialLinks();
+    if (links !== null) return links;
+    const accounts = useIntegrationsStore.getState().accounts;
+    const legacy = Object.fromEntries(Object.entries(accounts).map(([platform, account]) => [platform, account.accountId])) as SocialLinks;
+    return saveSocialLinks(legacy);
+  },
+  });
+};
+
+export const useSaveSocialLinks = () => {
+  const client = useQueryClient();
+  const session = useSession();
+  return useMutation({
+    mutationFn: saveSocialLinks,
+    onSuccess: (links) => client.setQueryData(["social-links", session], links),
+    onError: () => toast.danger("Не удалось сохранить социальные сети. Попробуйте ещё раз."),
+  });
+};
 
 export const useAvailableIntegrations = (enabled: boolean) => useQuery({
   queryKey: ["local-integration-availability"],
@@ -42,33 +80,40 @@ export const useLinkIntegration = (
 });
 
 export const useMyShifts = (
-  userId: string | undefined,
   from?: string,
   to?: string,
-) => useQuery({
-  queryKey: ["my-shifts", userId, from, to],
+) => {
+  const session = useSession();
+  return useQuery({
+  queryKey: ["my-shifts", session, from, to],
   queryFn: () => getMyShifts(from, to),
-  enabled: !!userId,
-  placeholderData: keepPreviousData,
-});
+  enabled: !!session,
+  placeholderData: (data, previous) => previous?.queryKey[1] === session ? keepPreviousData(data) : undefined,
+  });
+};
 
-export const useSubscriptions = (userId: string | undefined) => useQuery({
-  queryKey: ["subscriptions", userId],
+export const useSubscriptions = () => {
+  const session = useSession();
+  return useQuery({
+  queryKey: ["subscriptions", session],
   queryFn: getSubscriptions,
-  enabled: !!userId,
-});
+  enabled: !!session,
+  });
+};
 
 export const useFriendSchedules = (
-  userId: string | undefined,
   from?: string,
   to?: string,
-) => useQuery({
-  queryKey: ["friend-shifts", userId, from, to],
+) => {
+  const session = useSession();
+  return useQuery({
+  queryKey: ["friend-shifts", session, from, to],
   queryFn: () => getFriendSchedules(from, to),
-  enabled: !!userId,
-  placeholderData: keepPreviousData,
+  enabled: !!session,
+  placeholderData: (data, previous) => previous?.queryKey[1] === session ? keepPreviousData(data) : undefined,
   refetchInterval: FRIEND_SCHEDULE_REFRESH_MS,
-});
+  });
+};
 
 export const useRegenerateShareCode = () => useMutation({
   mutationFn: regenerateShareCode,

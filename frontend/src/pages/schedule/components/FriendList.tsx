@@ -1,25 +1,30 @@
 import { Button, Modal, toast } from "@heroui/react";
 import { addDays, format } from "date-fns";
 import { X } from "lucide-react";
-import { useGetDevice } from "@/app/store/device.hooks";
 import { useFriendSchedules, useSubscriptions, useUnsubscribeFromFriend } from "@/shared/api/queries";
 import FriendItem from "./FriendItem";
 import { useFriendsActions, useGetFriends } from "../store/friends.hooks";
 import { useState } from "react";
 import FriendModal from "./FriendModal";
 import { demoFriendShifts, isDemoFriend } from "../store/demo-friends";
+import { toSocialLinks } from "../models/social-platform";
 
 export default function FriendList() {
   const friends = useGetFriends();
-  const device = useGetDevice();
   const today = new Date();
-  const schedules = useFriendSchedules(device?.userId, format(today, "yyyy-MM-dd"), format(addDays(today, 29), "yyyy-MM-dd"));
+  const schedules = useFriendSchedules(format(today, "yyyy-MM-dd"), format(addDays(today, 29), "yyyy-MM-dd"));
   const { editFriend, deleteFriend } = useFriendsActions();
-  const subscriptions = useSubscriptions(device?.userId);
+  const subscriptions = useSubscriptions();
   const remove = useUnsubscribeFromFriend();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const selectedFriend = friends.find((friend) => friend.id === selectedId);
+  const withSocialLinks = (friend: typeof friends[number]) => {
+    if (isDemoFriend(friend.id)) return friend;
+    const links = schedules.data?.find((item) => item.ownerId === friend.id)?.socialLinks;
+    return links ? { ...friend, socialLinks: toSocialLinks(links) } : friend;
+  };
+  const selected = friends.find((friend) => friend.id === selectedId);
+  const selectedFriend = selected && withSocialLinks(selected);
 
   async function removeFriend(ownerId: string) {
     if (isDemoFriend(ownerId)) {
@@ -76,7 +81,7 @@ export default function FriendList() {
                 {friends.map((friend) => (
                   <FriendItem
                     key={friend.id}
-                    friend={friend}
+                    friend={withSocialLinks(friend)}
                     shifts={isDemoFriend(friend.id)
                       ? demoFriendShifts(friend.id, format(today, "yyyy-MM-dd"), format(addDays(today, 29), "yyyy-MM-dd"))
                       : schedules.data?.find((item) => item.ownerId === friend.id)?.shifts}

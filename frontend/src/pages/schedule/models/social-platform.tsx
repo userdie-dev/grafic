@@ -1,5 +1,19 @@
 import { siDiscord, siSteam, siTelegram, siVk, siWhatsapp } from "simple-icons";
 import type { SocialLink } from "../store/types";
+import type { SocialLinks } from "@/shared/api/api.dto";
+
+export function toSocialLinks(links: SocialLinks): SocialLink[] {
+  const bases: Record<SocialLink["platform"], string> = {
+    telegram: "https://t.me/", vk: "https://vk.com/", discord: "https://discord.com/users/",
+    steam: "https://steamcommunity.com/id/", whatsapp: "https://wa.me/",
+  };
+  return (Object.keys(bases) as SocialLink["platform"][]).flatMap((platform) => {
+    const value = links[platform]?.trim();
+    if (!value) return [];
+    const url = /^https?:\/\//i.test(value) ? value : bases[platform] + encodeURIComponent(value.replace(/^@/, ""));
+    return [{ id: platform, platform, url }];
+  });
+}
 
 export const platformLabels: Record<SocialLink["platform"], string> = {
   telegram: "Telegram",

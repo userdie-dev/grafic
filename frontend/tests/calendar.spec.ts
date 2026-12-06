@@ -4,7 +4,6 @@ import { useCalendarSchedule } from "@/pages/schedule/store/calendar.hooks";
 const mocks = vi.hoisted(() => ({
   mine: vi.fn(), subscriptions: vi.fn(), schedules: vi.fn(), friends: vi.fn(),
 }));
-vi.mock("@/app/store/device.hooks", () => ({ useGetDevice: () => ({ userId: "me" }) }));
 vi.mock("@/shared/api/queries", () => ({
   useMyShifts: mocks.mine, useSubscriptions: mocks.subscriptions, useFriendSchedules: mocks.schedules,
 }));
@@ -24,8 +23,8 @@ it("combines own and friend shifts with display metadata and requested range", (
     { personId: "me", name: "Я", color: "#2563eb", shift },
     { personId: "anna", name: "Анна", color: "#abcdef" },
   ]);
-  expect(mocks.mine).toHaveBeenCalledWith("me", "2026-03-01", "2026-03-31");
-  expect(mocks.schedules).toHaveBeenCalledWith("me", "2026-03-01", "2026-03-31");
+  expect(mocks.mine).toHaveBeenCalledWith("2026-03-01", "2026-03-31");
+  expect(mocks.schedules).toHaveBeenCalledWith("2026-03-01", "2026-03-31");
 });
 it("uses fallback metadata for unknown friends", () => {
   mocks.friends.mockReturnValue([]);

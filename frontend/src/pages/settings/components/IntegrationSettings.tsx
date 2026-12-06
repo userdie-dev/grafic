@@ -7,10 +7,7 @@ import {
   SocialIcon,
 } from "../../schedule/models/social-platform";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
-import {
-  useGetIntegrationAccounts,
-  useIntegrationsActions,
-} from "../store/integrations/integrations.hooks";
+import { useSaveSocialLinks, useSocialLinks } from "@/shared/api/queries";
 import type { IntegrationPlatform } from "../store/integrations/types";
 
 const platforms: IntegrationPlatform[] = [
@@ -28,8 +25,9 @@ export default function IntegrationSettings() {
   const [drafts, setDrafts] = useState<
     Partial<Record<IntegrationPlatform, string>>
   >({});
-  const accounts = useGetIntegrationAccounts();
-  const { link, unlink } = useIntegrationsActions();
+  const links = useSocialLinks();
+  const save = useSaveSocialLinks();
+  const accounts = links.data ?? {};
 
   return (
     <>
@@ -68,7 +66,7 @@ export default function IntegrationSettings() {
               <Modal.Body className="flex flex-col gap-3 py-4">
                 {platforms.map((platform) => {
                   const account = accounts[platform];
-                  const value = drafts[platform] ?? account?.accountId ?? "";
+                  const value = drafts[platform] ?? account ?? "";
                   const fieldLabel = platform === "whatsapp" ? "Телефон" : "ID";
                   return (
                     <Surface
@@ -91,9 +89,9 @@ export default function IntegrationSettings() {
                               <Typography
                                 type="body-sm"
                                 className="truncate leading-4 text-muted"
-                                title={account.accountId}
+                                title={account}
                               >
-                                {account.accountId}
+                                {account}
                               </Typography>
                             )}
                           </div>
@@ -103,18 +101,13 @@ export default function IntegrationSettings() {
                               size="sm"
                               variant="secondary"
                               aria-label={`Привязать ${platformLabels[platform]}`}
-                              isDisabled={editingPlatform === platform && !value.trim()}
+                              isDisabled={!links.data || save.isPending || (editingPlatform === platform && !value.trim())}
                               onPress={() => {
                                 if (editingPlatform !== platform) {
                                   setEditingPlatform(platform);
                                   return;
                                 }
-                                link({
-                                  platform,
-                                  accountId: value.trim(),
-                                  displayName: value.trim(),
-                                });
-                                setEditingPlatform(null);
+                                save.mutate({ ...accounts, [platform]: value.trim() }, { onSuccess: () => setEditingPlatform(null) });
                               }}
                             >
                               Привязать
@@ -126,7 +119,12 @@ export default function IntegrationSettings() {
                               size="sm"
                               variant="tertiary"
                               aria-label={`Отвязать ${platformLabels[platform]}`}
-                              onPress={() => unlink(platform)}
+                              isDisabled={save.isPending}
+                              onPress={() => {
+                                const next = { ...accounts };
+                                delete next[platform];
+                                save.mutate(next, { onSuccess: () => setDrafts((current) => ({ ...current, [platform]: "" })) });
+                              }}
                             >
                               Отвязать
                             </Button>

@@ -12,6 +12,9 @@ export class User {
   @Column({ unique: true })
   shareCode: string;
 
+  @Column({ type: 'simple-json', nullable: true })
+  socialLinks: Record<string, string> | null;
+
   @CreateDateColumn()
   createdAt: Date;
 }

@@ -7,6 +7,7 @@ import type {
   Shift,
   ShiftInput,
   Subscription,
+  SocialLinks,
 } from "./api.dto";
 
 export type {
@@ -23,30 +24,38 @@ const dateRange = (from?: string, to?: string) =>
   from && to ? { from, to } : undefined;
 
 /** Register this installation and obtain the bearer token used by all requests. */
-export const registerDevice = async () =>
-  (await http.post<Device>("/devices")).data;
+export const registerDevice = () =>
+  http.post<Device, Device>("/devices");
 
-export const regenerateShareCode = async () =>
-  (await http.post<ShareCode>("/me/share-code/regenerate")).data;
+export const regenerateShareCode = () =>
+  http.post<ShareCode, ShareCode>("/me/share-code/regenerate");
 
-export const getMyShifts = async (from?: string, to?: string) =>
-  (await http.get<Shift[]>("/me/shifts", { params: dateRange(from, to) })).data;
+export const getSocialLinks = () =>
+  http.get<{ socialLinks: SocialLinks | null }, { socialLinks: SocialLinks | null }>("/me/social-links").then((data) => data.socialLinks);
 
-export const saveMyShifts = async (shifts: ShiftInput[]) =>
-  (await http.put<Shift[]>("/me/shifts", { shifts })).data;
+export const saveSocialLinks = (links: SocialLinks) =>
+  http.put<{ socialLinks: SocialLinks }, { socialLinks: SocialLinks }>("/me/social-links", links).then((data) => data.socialLinks);
 
-export const deleteMyShift = async (id: string) =>
-  (await http.delete<DeleteResult>(`/me/shifts/${encodeURIComponent(id)}`)).data;
+export const getMyShifts = (from?: string, to?: string) =>
+  http.get<Shift[], Shift[]>("/me/shifts", { params: dateRange(from, to) });
 
-export const getSubscriptions = async () =>
-  (await http.get<Subscription[]>("/subscriptions")).data;
+export const saveMyShifts = (shifts: ShiftInput[]) =>
+  http.put<Shift[], Shift[]>("/me/shifts", { shifts });
 
-export const subscribeToFriend = async (code: string) =>
-  (await http.post<Subscription>("/subscriptions", { code })).data;
+export const deleteMyShift = (id: string) =>
+  http.delete<DeleteResult, DeleteResult>(`/me/shifts/${encodeURIComponent(id)}`);
 
-export const unsubscribeFromFriend = async (subscriptionId: string) =>
-  (await http.delete<DeleteResult>(`/subscriptions/${encodeURIComponent(subscriptionId)}`)).data;
+export const getSubscriptions = () =>
+  http.get<Subscription[], Subscription[]>("/subscriptions");
+
+export const subscribeToFriend = (code: string) =>
+  http.post<Subscription, Subscription>("/subscriptions", { code });
+
+export const unsubscribeFromFriend = (subscriptionId: string) =>
+  http.delete<DeleteResult, DeleteResult>(`/subscriptions/${encodeURIComponent(subscriptionId)}`);
 
 /** Returns every subscribed friend and that friend's shifts in one response. */
-export const getFriendSchedules = async (from?: string, to?: string) =>
-  (await http.get<FriendSchedule[]>("/friends/shifts", { params: dateRange(from, to) })).data;
+export const getFriendSchedules = (from?: string, to?: string) =>
+  http.get<FriendSchedule[], FriendSchedule[]>("/friends/shifts", {
+    params: dateRange(from, to),
+  });

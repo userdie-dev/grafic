@@ -26,6 +26,12 @@ export class DevicesService {
     return this.users.findOne({ where: { tokenHash: hashToken(token) } });
   }
 
+  async updateSocialLinks(user: User, links: Record<string, string>) {
+    user.socialLinks = links;
+    await this.users.save(user);
+    return { socialLinks: user.socialLinks };
+  }
+
   async regenerateCode(user: User) {
     user.shareCode = await this.uniqueCode();
     await this.users.save(user);
