@@ -1,3 +1,4 @@
+import { App } from '@capacitor/app'
 import { Capacitor, CapacitorHttp, registerPlugin } from '@capacitor/core'
 import { CapacitorUpdater } from '@capgo/capacitor-updater'
 import { toast } from '@heroui/react'
@@ -93,7 +94,7 @@ async function fetchRemoteVersion(): Promise<RemoteVersion> {
 
 /**
  * Compares this build with the latest GitHub Release and applies a newer one (restarts the webview).
- * Failures are only logged on the automatic check at start; a manual check reports them in the toast.
+ * Automatic checks only log failures; a manual check reports them in the toast.
  */
 async function performUpdateCheck({ manual = false, beforeApply }: {
   manual?: boolean
@@ -156,7 +157,7 @@ async function performUpdateCheck({ manual = false, beforeApply }: {
   return 'updating'
 }
 
-// OTA-обновление веб-части при старте: тихая проверка, ошибки только в консоль.
+// Проверяем OTA при запуске и при возвращении приложения из фона.
 async function initializeUpdater(beforeApply?: () => Promise<void>) {
   if (!Capacitor.isNativePlatform()) return
 
@@ -170,6 +171,14 @@ async function initializeUpdater(beforeApply?: () => Promise<void>) {
     pendingBuild('')
     setUpdateStatus({ kind: 'updated', text: `Приложение обновлено до версии ${__APP_VERSION__}` }, 5000)
   }
+
+  void App.addListener('resume', () => {
+    void checkForUpdates({ beforeApply }).catch((error: unknown) => {
+      console.warn('Updater resume check failed', error)
+    })
+  }).catch((error: unknown) => {
+    console.warn('Updater resume listener failed', error)
+  })
 
   await checkForUpdates({ beforeApply })
 }

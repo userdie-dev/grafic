@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'График смен',
   webDir: 'dist',
   plugins: {
-    // Обновлением управляет src/app/services/updater.ts через GitHub Releases.
+    // Проверка Capgo отключена: приложение проверяет GitHub Releases при запуске и выходе из фона.
     CapacitorUpdater: { autoUpdate: false, nativeUpdatePrompt: false }
   }
 };
