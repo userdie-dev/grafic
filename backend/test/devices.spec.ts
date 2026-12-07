@@ -9,7 +9,7 @@ describe('DevicesService.uniqueCode', () => {
       create: (x: unknown) => x,
       save: async (x: any) => ({ id: 'id', ...x }),
     };
-    const svc = new DevicesService(repo);
+    const svc = new DevicesService(repo, {} as any);
     const res = await svc.register();
     expect(exists).toHaveBeenCalledTimes(2);
     expect(res.shareCode).toHaveLength(6);

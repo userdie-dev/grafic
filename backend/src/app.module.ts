@@ -7,6 +7,7 @@ import pg from 'pg';
 import { AppController } from './app.controller.js';
 import { DatabaseModule } from './database/database.module.js';
 import { DevicesModule } from './devices/devices.module.js';
+import { DeviceCredential } from './entities/device-credential.entity.js';
 import { Shift } from './entities/shift.entity.js';
 import { Subscription } from './entities/subscription.entity.js';
 import { User } from './entities/user.entity.js';
@@ -24,7 +25,7 @@ const getDatabaseConfig = () => {
       // TypeORM's dynamic require('pg') in the deployed function.
       driver: pg,
       url: process.env.DATABASE_URL,
-      entities: [User, Shift, Subscription],
+      entities: [User, Shift, Subscription, DeviceCredential],
       synchronize: true,
       ssl: { rejectUnauthorized: false },
       connectTimeoutMS: 10000,
@@ -40,7 +41,7 @@ const getDatabaseConfig = () => {
   return {
     type: 'better-sqlite3' as const,
     database: process.env.DB_PATH ?? 'grafic.sqlite',
-    entities: [User, Shift, Subscription],
+    entities: [User, Shift, Subscription, DeviceCredential],
     synchronize: true,
   };
 };

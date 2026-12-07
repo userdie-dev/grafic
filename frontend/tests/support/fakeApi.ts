@@ -3,6 +3,7 @@
  * error messages, and is shared by the MSW contract tests (vitest) and the Playwright e2e suite.
  */
 import type { Device, Shift, ShiftInput, Subscription } from '../../src/shared/lib/dto'
+import type { SocialLinks } from '../../src/shared/api/api.dto'
 
 export interface FakeRequest {
   method: string
@@ -21,6 +22,7 @@ interface User {
   id: string
   token: string
   shareCode: string
+  socialLinks?: SocialLinks
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -40,6 +42,8 @@ export class FakeApi {
   /** when set, the next request fails with this status (then it is cleared) */
   failNext?: { status: number; message?: string }
   private seq = 0
+  private linkCodes = new Map<string, User>()
+  private linkedTokens = new Map<string, User>()
 
   private id = (p: string) => `${p}-${++this.seq}`
 
@@ -96,8 +100,31 @@ export class FakeApi {
       return ok(device, 201)
     }
 
-    const me = this.users.find((u) => u.token === req.token)
+    if (method === 'POST' && path === '/devices/link') {
+      const { code } = req.body as { code: string }
+      const owner = this.linkCodes.get(code)
+      if (!owner) return fail(404, 'Invalid or expired device link code')
+      this.linkCodes.delete(code)
+      const token = this.id('linked-token')
+      this.linkedTokens.set(token, owner)
+      return ok({ userId: owner.id, token, shareCode: owner.shareCode }, 201)
+    }
+
+    const me = this.users.find((u) => u.token === req.token) ?? this.linkedTokens.get(req.token ?? '')
     if (!me) return fail(401, 'Unauthorized')
+
+    if (method === 'POST' && path === '/me/device-link-code') {
+      const code = (++this.seq).toString(16).padStart(16, '0').toUpperCase()
+      this.linkCodes.set(code, me)
+      return ok({ code, expiresAt: '2026-03-10T09:10:00.000Z' }, 201)
+    }
+
+    if (method === 'GET' && path === '/me/share-code') return ok({ shareCode: me.shareCode })
+
+    if (path === '/me/social-links') {
+      if (method === 'PUT') me.socialLinks = req.body as SocialLinks
+      if (method === 'GET' || method === 'PUT') return ok({ socialLinks: me.socialLinks ?? null })
+    }
 
     if (method === 'POST' && path === '/me/share-code/regenerate') {
       me.shareCode = this.code()

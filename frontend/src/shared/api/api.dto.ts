@@ -6,6 +6,11 @@ export type Device = {
   shareCode: string;
 };
 
+export type DeviceLinkCode = {
+  code: string;
+  expiresAt: string;
+};
+
 export type Shift = {
   id: string;
   userId: string;

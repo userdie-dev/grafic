@@ -5,13 +5,15 @@ import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useClipboard } from "@reactuses/core";
 import { useDeviceActions, useGetDevice } from "@/app/store/device.hooks";
-import { useRegenerateShareCode } from "@/shared/api/queries";
+import { useRegenerateShareCode, useShareCode } from "@/shared/api/queries";
 
 export default function Shared() {
   const { isMobile } = useMediaQuery();
   const device = useGetDevice();
   const { setDevice } = useDeviceActions();
   const regenerate = useRegenerateShareCode();
+  const { data } = useShareCode();
+  const shareCode = data?.shareCode ?? device?.shareCode;
   const [, copy] = useClipboard();
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "error">("idle");
 
@@ -23,18 +25,19 @@ export default function Shared() {
         <Button
           variant="secondary"
           className="h-20 w-full text-center text-2xl font-semibold tracking-widest"
-          aria-label={`Скопировать код графика ${device?.shareCode ?? ""}`}
-          isDisabled={!device?.shareCode}
+          aria-label={`Скопировать код графика ${shareCode ?? ""}`}
+          isDisabled={!shareCode}
           onPress={async () => {
+            if (!shareCode) return;
             try {
-              await copy(device!.shareCode);
+              await copy(shareCode);
               setCopyStatus("copied");
             } catch {
               setCopyStatus("error");
             }
           }}
         >
-          {device?.shareCode}
+          {shareCode}
         </Button>
         <p className="text-center text-sm text-secondary" aria-live="polite">
           {copyStatus === "copied" ? "Код скопирован" : copyStatus === "error" ? "Не удалось скопировать код" : "Нажмите, чтобы скопировать код"}

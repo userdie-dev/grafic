@@ -2,7 +2,8 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
-import { DevicesService } from '../src/devices/devices.service';
+import { DevicesService, hashToken } from '../src/devices/devices.service';
+import { DeviceCredential } from '../src/entities/device-credential.entity';
 import { Shift } from '../src/entities/shift.entity';
 import { createApp } from './helpers';
 
@@ -46,6 +47,41 @@ describe('API', () => {
       const res = await http().post('/me/share-code/regenerate').set(auth(d.token)).expect(201);
       expect(res.body.shareCode).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
       expect(res.body.shareCode).not.toBe(d.shareCode);
+    });
+
+    it('links only one device per code without changing the original device or its schedule', async () => {
+      const original = await register();
+      await http().put('/me/shifts').set(auth(original.token))
+        .send({ shifts: [{ date: '2030-04-01', start: '08:00', end: '16:00' }] }).expect(200);
+
+      await http().post('/me/device-link-code').expect(401);
+      const { body: { code, expiresAt } } = await http().post('/me/device-link-code')
+        .set(auth(original.token)).expect('Cache-Control', 'no-store').expect(201);
+      expect(code).toMatch(/^[A-F0-9]{16}$/);
+      expect(Date.parse(expiresAt)).toBeGreaterThan(Date.now());
+      await http().get('/me/shifts').set(auth(code)).expect(401);
+      await http().post('/devices/link').send({ code: original.shareCode }).expect(400);
+
+      const link = () => http().post('/devices/link').send({ code: code.toLowerCase() });
+      const attempts = await Promise.all([link(), link()]);
+      expect(attempts.map(({ status }) => status).sort()).toEqual([201, 404]);
+      const linked = attempts.find(({ status }) => status === 201)!.body;
+      expect(linked).toMatchObject({ userId: original.userId, shareCode: original.shareCode });
+      expect(linked.token).not.toBe(original.token);
+      await link().expect(404);
+
+      const { body } = await http().get('/me/shifts').set(auth(original.token)).expect(200);
+      await http().get('/me/shifts').set(auth(linked.token)).expect(200, body);
+      const updated = await http().post('/me/share-code/regenerate').set(auth(linked.token)).expect(201);
+      await http().get('/me/share-code').set(auth(original.token)).expect(200, updated.body);
+    });
+
+    it('rejects an expired code', async () => {
+      const original = await register();
+      const { body: { code } } = await http().post('/me/device-link-code').set(auth(original.token)).expect(201);
+      await app.get(DataSource).getRepository(DeviceCredential)
+        .update({ tokenHash: hashToken(code) }, { expiresAt: new Date(0) });
+      await http().post('/devices/link').send({ code }).expect(404);
     });
   });
 

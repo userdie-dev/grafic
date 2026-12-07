@@ -93,12 +93,17 @@ final class ShiftJournal {
         return preferences.getString("url", "");
     }
 
+    JSONObject storedDevice() throws JSONException {
+        synchronized (JOURNAL_LOCK) {
+            String stored = preferences.getString("device", null);
+            return stored == null ? null : new JSONObject(stored);
+        }
+    }
+
     JSONObject device(String rejectedToken) throws JSONException, IOException {
         synchronized (DEVICE_LOCK) {
-            synchronized (JOURNAL_LOCK) {
-                JSONObject device = new JSONObject(preferences.getString("device", "{}"));
-                if (device.has("token") && !device.getString("token").equals(rejectedToken)) return device;
-            }
+            JSONObject device = storedDevice();
+            if (device != null && device.has("token") && !device.getString("token").equals(rejectedToken)) return device;
             JSONObject registered = new JSONObject(ShiftSyncWorker.request(url(), "POST", "/devices", null, null));
             registered.getString("token");
             registered.getString("userId");

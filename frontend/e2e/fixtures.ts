@@ -9,7 +9,7 @@ const CORS = {
 }
 
 /** Serves the FakeApi to the page; the backend itself is never started. */
-async function serve(page: Page, api: FakeApi, state: { offline: boolean }) {
+export async function serve(page: Page, api: FakeApi, state: { offline: boolean }) {
   await page.route(`${API}/**`, async (route: Route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -46,6 +46,7 @@ export const test = base.extend<Fixtures>({
     await page.clock.setFixedTime(new Date('2026-03-10T09:00:00Z'))
     await serve(page, api, network)
     await page.goto('/')
+    await page.getByRole('button', { name: 'Начать с нуля' }).click()
     await expect(page.getByRole('navigation')).toBeVisible()
     await use(page)
   },

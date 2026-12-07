@@ -54,6 +54,18 @@ public class ShiftSyncPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void getStoredDevice(PluginCall call) {
+        try {
+            JSONObject device = new ShiftJournal(getContext()).storedDevice();
+            JSObject result = new JSObject();
+            result.put("device", device == null ? JSONObject.NULL : device);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Не удалось прочитать сохранённый ID.", error);
+        }
+    }
+
+    @PluginMethod
     public void device(PluginCall call) {
         REGISTRATION.execute(() -> {
             try {

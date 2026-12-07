@@ -6,15 +6,17 @@ import { useApplyTheme } from "@/app/hooks/useApplyTheme";
 import { useDeviceStore } from "@/app/store/device.store";
 import { useSettingsStore } from "@/pages/settings/store/settings/settings.store";
 
-const mocks = vi.hoisted(() => ({ register: vi.fn(), danger: vi.fn() }));
-vi.mock("@/app/adapters/device.adapter", () => ({ registerDeviceForPlatform: mocks.register }));
-vi.mock("@heroui/react", () => ({ toast: { danger: mocks.danger } }));
+const mocks = vi.hoisted(() => ({ hasNativeStorage: vi.fn(), restore: vi.fn() }));
+vi.mock("@/app/adapters/device.adapter", () => ({
+  hasNativeDeviceStorage: mocks.hasNativeStorage,
+  restoreNativeDevice: mocks.restore,
+}));
 let root: Root;
 let container: HTMLDivElement;
 const device = { userId: "me", token: "token", shareCode: "ABC123" };
 beforeEach(() => {
-  mocks.register.mockReset().mockResolvedValue(device);
-  mocks.danger.mockReset();
+  mocks.hasNativeStorage.mockReset().mockReturnValue(false);
+  mocks.restore.mockReset().mockResolvedValue(null);
   useDeviceStore.setState({ device: null });
   useSettingsStore.setState({ theme: "dark" });
   container = document.createElement("div");
@@ -28,38 +30,42 @@ afterEach(async () => {
   document.documentElement.style.colorScheme = "";
 });
 function DeviceHarness() {
-  const loading = useInitializeDevice();
-  return <span>{loading ? "loading" : "ready"}</span>;
+  const { device, restoring } = useInitializeDevice();
+  return <span>{device ? "ready" : restoring ? "loading" : "welcome"}</span>;
 }
 function ThemeHarness() {
   useApplyTheme();
   return null;
 }
-it("registers once under StrictMode and persists the returned device", async () => {
+it("shows the welcome screen without creating an ID on the web", async () => {
   await act(async () => root.render(<StrictMode><DeviceHarness /></StrictMode>));
-  expect(mocks.register).toHaveBeenCalledTimes(1);
-  expect(useDeviceStore.getState().device).toEqual(device);
+  expect(mocks.restore).not.toHaveBeenCalled();
+  expect(container.textContent).toBe("welcome");
+  expect(useDeviceStore.getState().device).toBeNull();
+});
+it("uses an existing device and shows a choice if it is cleared", async () => {
+  mocks.hasNativeStorage.mockReturnValue(true);
+  useDeviceStore.setState({ device });
+  await act(async () => root.render(<DeviceHarness />));
+  expect(mocks.restore).not.toHaveBeenCalled();
+  expect(container.textContent).toBe("ready");
+
+  await act(async () => useDeviceStore.getState().actions.setDevice(null));
+  expect(container.textContent).toBe("welcome");
+  expect(mocks.restore).not.toHaveBeenCalled();
+});
+it("restores and persists an existing Android credential under StrictMode", async () => {
+  mocks.hasNativeStorage.mockReturnValue(true);
+  mocks.restore.mockResolvedValue(device);
+  await act(async () => root.render(<StrictMode><DeviceHarness /></StrictMode>));
   expect(container.textContent).toBe("ready");
   expect(JSON.parse(localStorage.getItem("device-store")!).state.device).toEqual(device);
 });
-it("uses an existing device without registering again", async () => {
-  useDeviceStore.setState({ device });
+it("shows the welcome screen on older Android versions without native restore", async () => {
+  mocks.hasNativeStorage.mockReturnValue(true);
+  mocks.restore.mockRejectedValue(new Error("Not implemented"));
   await act(async () => root.render(<DeviceHarness />));
-  expect(mocks.register).not.toHaveBeenCalled();
-  expect(container.textContent).toBe("ready");
-});
-it("registers again if the device that it registered is subsequently cleared", async () => {
-  await act(async () => root.render(<DeviceHarness />));
-  expect(mocks.register).toHaveBeenCalledTimes(1);
-
-  await act(async () => useDeviceStore.getState().actions.setDevice(null));
-  expect(mocks.register).toHaveBeenCalledTimes(2);
-  expect(container.textContent).toBe("ready");
-});
-it.each([new Error("offline"), "unknown"])("reports registration failures", async (error) => {
-  mocks.register.mockRejectedValue(error);
-  await act(async () => root.render(<DeviceHarness />));
-  expect(mocks.danger).toHaveBeenCalledWith(error instanceof Error ? "offline" : "Не удалось сгенерировать ID устройства. Попробуйте ещё раз.");
+  expect(container.textContent).toBe("welcome");
   expect(useDeviceStore.getState().device).toBeNull();
 });
 it("applies theme changes and removes the system preference listener on unmount", async () => {

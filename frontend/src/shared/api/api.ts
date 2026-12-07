@@ -2,6 +2,7 @@ import { http } from "./axios";
 import type {
   DeleteResult,
   Device,
+  DeviceLinkCode,
   FriendSchedule,
   MySchedule,
   ShareCode,
@@ -28,6 +29,15 @@ const dateRange = (from?: string, to?: string) =>
 /** Register this installation and obtain the bearer token used by all requests. */
 export const registerDevice = () =>
   http.post<Device, Device>("/devices");
+
+export const createDeviceLinkCode = () =>
+  http.post<DeviceLinkCode, DeviceLinkCode>("/me/device-link-code");
+
+export const linkDevice = (code: string) =>
+  http.post<Device, Device>("/devices/link", { code });
+
+export const getShareCode = () =>
+  http.get<ShareCode, ShareCode>("/me/share-code");
 
 export const regenerateShareCode = () =>
   http.post<ShareCode, ShareCode>("/me/share-code/regenerate");
