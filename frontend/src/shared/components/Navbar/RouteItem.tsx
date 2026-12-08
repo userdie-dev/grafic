@@ -18,6 +18,7 @@ export default function RouteItem({
   return (
     <NavLink
       to={path}
+      aria-label={isMobile ? title : undefined}
       className={({ isActive }) => {
         if (isMobile) {
           return `flex h-full min-h-13 flex-col items-center justify-center gap-1 rounded-2xl
@@ -26,7 +27,7 @@ export default function RouteItem({
           motion-safe:transition-colors
           ${
             isActive
-              ? "bg-(--text-primary)/10 text-primary inset-ring-1 inset-ring-(--text-primary)/40"
+              ? "text-primary"
               : "text-muted active:bg-surface-secondary"
           }`;
         }
@@ -49,21 +50,16 @@ export default function RouteItem({
             aria-hidden="true"
             className={`shrink-0 ${
               isMobile
-                ? `size-5.5 ${isActive ? "stroke-[2.2]" : "stroke-[1.8]"}`
+                ? `size-6 ${isActive ? "stroke-[2.2]" : "stroke-[1.8]"}`
                 : "size-5"
             }`}
           />
 
-          <Typography
-            className={`text-inherit ${
-              isMobile
-                ? `wrap-anywhere text-[clamp(0.625rem,3.3cqi,0.75rem)] leading-tight tracking-tight
-                  ${isActive ? "font-bold" : "font-semibold"}`
-                : "text-sm leading-normal"
-            }`}
-          >
-            {title}
-          </Typography>
+          {!isMobile && (
+            <Typography className="text-inherit text-sm leading-normal">
+              {title}
+            </Typography>
+          )}
         </>
       )}
     </NavLink>
