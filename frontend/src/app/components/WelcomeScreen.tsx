@@ -7,7 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { linkCodeDefaults, linkCodeSchema, type LinkCodeFormValues } from "@/app/models/link-code.schema";
 import { useDeviceActions } from "@/app/store/device.hooks";
 import { useDeviceRegistration, useLinkDevice } from "@/shared/api/queries";
-import appIcon from "@/shared/assets/app-icon.png";
+import InstallButton from "@/shared/components/InstallButton/InstallButton";
 import { BasicSurface } from "@/shared/components/Surface/Surface";
 
 export default function WelcomeScreen() {
@@ -27,7 +27,7 @@ export default function WelcomeScreen() {
       <div className="flex min-h-full items-center justify-center px-4 py-8">
         <BasicSurface className="w-full max-w-md rounded-3xl border border-border p-6 shadow-sm">
           <header className="mb-6 flex flex-col items-center gap-2">
-            <img src={appIcon} alt="" className="mb-2 size-12 rounded-2xl object-contain" />
+            <img src={`${import.meta.env.BASE_URL}app-icon.png`} alt="" className="mb-2 size-12 rounded-2xl object-contain" />
             <Typography type="h1" align="center" className="text-2xl font-bold">
               {enteringCode ? "Вход на новом устройстве" : "График смен"}
             </Typography>
@@ -131,6 +131,7 @@ export default function WelcomeScreen() {
                   <Plus aria-hidden="true" />
                   {registration.isPending ? "Подготовка…" : "Начать с нуля"}
                 </Button>
+                <InstallButton />
               </div>
               {registration.isError && (
                 <Typography type="body-sm" align="center" className="text-danger" role="alert">

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AdaptiveDrawerContent from "@/shared/components/Drawer/AdaptiveDrawerContent";
+import InstallButton from "@/shared/components/InstallButton/InstallButton";
 import { Button, Drawer, Typography } from "@heroui/react";
 import { ChevronRight, CircleHelp, Info } from "lucide-react";
 import calendar from "@/shared/assets/onboarding/calendar.svg";
@@ -59,6 +60,7 @@ export default function AboutSettings() {
           </Typography>
           <Typography type="body-sm" className="text-muted">{__APP_VERSION__}</Typography>
         </div>
+        <InstallButton className="mx-3 mb-3" />
       </SettingsSection>
 
       <Drawer isOpen={guideOpen} onOpenChange={setGuideOpen}>

@@ -1,4 +1,3 @@
-import appIcon from "@/shared/assets/app-icon.png";
 import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import { Typography } from "@heroui/react";
 import RouteItem, { type RouteItemProps } from "./RouteItem";
@@ -32,7 +31,7 @@ export default function Navbar() {
       {!isMobile && (
         <div className="mb-2 flex shrink-0 items-center gap-2.5 border-b border-border px-2 pb-3">
           <img
-            src={appIcon}
+            src={`${import.meta.env.BASE_URL}app-icon.png`}
             alt=""
             width={36}
             height={36}
