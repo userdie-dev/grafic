@@ -171,6 +171,36 @@
   background: color-mix(in srgb, #8b91c9 45%, var(--surface));
 }
 
+.schedule-editor-card {
+  border-radius: 1rem;
+}
+
+.schedule-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.schedule-editor-actions > button {
+  min-height: 2.75rem;
+  flex: 1 1 8rem;
+}
+
+.schedule-editor-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.schedule-editor-edit--danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+  background: color-mix(in srgb, var(--danger) 6%, var(--surface));
+}
+
 .day-chart-drawer {
   --app-drawer-width: 40rem;
   height: 100dvh;

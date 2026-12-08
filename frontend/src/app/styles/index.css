@@ -38,6 +38,44 @@ body,
   width: min(var(--app-drawer-width, 30rem), 85vw);
 }
 
+.panel-drawer {
+  padding: 0;
+}
+
+.panel-drawer[data-placement="bottom"] {
+  max-height: 90%;
+}
+
+.panel-drawer-header {
+  position: relative;
+  min-height: 4.5rem;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: 1rem 4.5rem 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-drawer-title {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.panel-drawer-close {
+  top: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  translate: 0 -50%;
+}
+
+.panel-drawer .panel-drawer-body {
+  margin: 0;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--background);
+  touch-action: pan-y;
+}
+
 :root:not(.dark) {
   --background: oklch(0.92 0.008 265);
   --surface: oklch(0.96 0.006 265);
