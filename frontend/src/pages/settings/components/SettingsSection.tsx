@@ -16,7 +16,7 @@ export function SettingsSection({
       <Typography type="h2" className={`mb-2 font-semibold ${isMobile ? "px-3 text-sm text-muted" : "px-0 text-base text-foreground"}`}>
         {title}
       </Typography>
-      <div className={`divide-y divide-muted/20 overflow-hidden bg-surface shadow-sm ${isMobile ? "rounded-3xl p-1.5" : "rounded-2xl border border-border p-2"}`}>
+      <div className={`overflow-hidden bg-surface shadow-sm ${isMobile ? "rounded-3xl p-1.5" : "rounded-2xl p-2"}`}>
         {children}
       </div>
     </section>

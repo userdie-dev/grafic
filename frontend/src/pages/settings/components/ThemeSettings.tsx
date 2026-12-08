@@ -33,13 +33,13 @@ export default function ThemeSettings() {
       <div
         role="radiogroup"
         aria-label="Тема приложения"
-        className="divide-y divide-muted/20 @3xl:grid @3xl:grid-cols-3 @3xl:gap-2 @3xl:divide-y-0"
+        className="@3xl:grid @3xl:grid-cols-3 @3xl:gap-2"
       >
         {options.map(({ value, ...option }) => (
           <SettingsRow
             key={value}
             {...option}
-            className="@3xl:gap-2 @3xl:border @3xl:border-border @3xl:aria-checked:border-accent/60 @3xl:aria-checked:bg-accent-soft @3xl:aria-checked:hover:bg-accent-soft"
+            className="@3xl:gap-2 @3xl:aria-checked:bg-accent-soft @3xl:aria-checked:hover:bg-accent-soft"
             role="radio"
             aria-checked={theme === value}
             onClick={() => setTheme(value)}
