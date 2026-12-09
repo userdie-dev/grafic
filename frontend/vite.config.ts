@@ -17,6 +17,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       injectRegister: false,
+      devOptions: { enabled: true },
       manifest: {
         id: "./",
         name: "График смен",
