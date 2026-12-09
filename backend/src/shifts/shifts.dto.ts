@@ -1,17 +1,38 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsDefined, IsIn, IsInt, IsObject, IsOptional,
-  IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
+  IsISO8601, IsString, IsTimeZone, IsUUID, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import type { ShiftRule } from '../entities/shift.entity.js';
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export class ShiftDto {
+export class ShiftTimingDto {
+  @IsTimeZone()
+  timeZone: string;
+
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/)
+  startsAt: string;
+
+  @IsISO8601({ strict: true, strictSeparator: true })
+  @Matches(/T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/)
+  endsAt: string;
+}
+
+export class MoveScheduleDto {
   @Matches(DATE_RE, { message: 'date must be YYYY-MM-DD' })
   date: string;
 
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ShiftTimingDto)
+  timing?: ShiftTimingDto;
+}
+
+export class ShiftDto extends MoveScheduleDto {
   @Matches(TIME_RE, { message: 'start must be HH:mm' })
   start: string;
 
@@ -30,11 +51,6 @@ export class UpsertShiftsDto {
   @ValidateNested({ each: true })
   @Type(() => ShiftDto)
   shifts: ShiftDto[];
-}
-
-export class MoveScheduleDto {
-  @Matches(DATE_RE, { message: 'date must be YYYY-MM-DD' })
-  date: string;
 }
 
 class ShiftRuleDto {

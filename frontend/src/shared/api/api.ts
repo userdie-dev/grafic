@@ -1,4 +1,5 @@
 import { http } from "./axios";
+import { toShiftTiming } from "../lib/tz";
 import type {
   DeleteResult,
   Device,
@@ -7,6 +8,7 @@ import type {
   MySchedule,
   ShareCode,
   Shift,
+  ShiftClock,
   ShiftInput,
   ShiftSeriesInput,
   Subscription,
@@ -52,10 +54,12 @@ export const getMyShifts = (from?: string, to?: string) =>
   http.get<Shift[], Shift[]>("/me/shifts", { params: dateRange(from, to) });
 
 export const saveMyShifts = (shifts: ShiftInput[]) =>
-  http.put<Shift[], Shift[]>("/me/shifts", { shifts });
+  http.put<Shift[], Shift[]>("/me/shifts", {
+    shifts: shifts.map((shift) => ({ ...shift, timing: toShiftTiming(shift) })),
+  });
 
 export const saveMyShiftSeries = (series: ShiftSeriesInput) =>
-  http.put<never, void>("/me/shifts/series", series);
+  http.put<never, void>("/me/shifts/series", { ...series, timing: toShiftTiming(series) });
 
 export const deleteMyShift = (id: string) =>
   http.delete<DeleteResult, DeleteResult>(`/me/shifts/${encodeURIComponent(id)}`);
@@ -63,8 +67,11 @@ export const deleteMyShift = (id: string) =>
 export const getMySchedules = () =>
   http.get<MySchedule[], MySchedule[]>("/me/shifts/schedules");
 
-export const moveMySchedule = ({ id, date }: { id: string; date: string }) =>
-  http.put<never, void>(`/me/shifts/schedules/${encodeURIComponent(id)}`, { date });
+export const moveMySchedule = ({ id, timeZone, ...shift }: ShiftClock & { id: string; timeZone?: string }) =>
+  http.put<never, void>(`/me/shifts/schedules/${encodeURIComponent(id)}`, {
+    date: shift.date,
+    timing: toShiftTiming(shift, timeZone),
+  });
 
 export const deleteMySchedule = (id: string) =>
   http.delete<DeleteResult, DeleteResult>(`/me/shifts/schedules/${encodeURIComponent(id)}`);

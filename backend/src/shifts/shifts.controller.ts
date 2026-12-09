@@ -33,7 +33,7 @@ export class ShiftsController {
   @Put('schedules/:id')
   @HttpCode(204)
   moveSchedule(@CurrentUser() user: User, @Param('id') id: string, @Body() dto: MoveScheduleDto) {
-    return this.shifts.moveSchedule(user.id, id, dto.date);
+    return this.shifts.moveSchedule(user.id, id, dto);
   }
 
   @Delete('schedules/:id')

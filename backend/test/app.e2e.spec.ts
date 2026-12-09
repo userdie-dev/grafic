@@ -86,6 +86,47 @@ describe('API', () => {
   });
 
   describe('shifts', () => {
+    it('retains UTC dates across midnight and recalculates a moved shift across DST', async () => {
+      const owner = await register();
+      const timeZone = 'America/New_York';
+      const timing = { timeZone, startsAt: '2026-03-08T03:00:00.000Z', endsAt: '2026-03-08T12:00:00.000Z' };
+      const shift = { date: '2026-03-07', start: '22:00', end: '08:00', timing };
+      const put = (item: unknown) => http().put('/me/shifts').set(auth(owner.token)).send({ shifts: [item] });
+      await put({ ...shift, timing: { ...timing, startsAt: '2026-03-08T02:00:00.000Z' } }).expect(400);
+      const created = await put(shift).expect(200);
+      expect(created.body).toEqual([expect.objectContaining(shift)]);
+
+      const date = '2026-03-08';
+      const moved = { timeZone, startsAt: '2026-03-09T02:00:00.000Z', endsAt: '2026-03-09T12:00:00.000Z' };
+      const move = (timing: object) => http().put(`/me/shifts/schedules/${created.body[0].id}`)
+        .set(auth(owner.token)).send({ date, timing });
+      await move({ ...moved, timeZone: 'UTC' }).expect(400);
+      await move(moved).expect(204);
+      const listed = await http().get('/me/shifts').set(auth(owner.token)).expect(200);
+      expect(listed.body).toEqual([expect.objectContaining({ ...shift, date, timing: moved })]);
+
+      const skippedTime = {
+        date, start: '02:45', end: '03:15',
+        timing: { timeZone, startsAt: '2026-03-08T07:45:00.000Z', endsAt: '2026-03-08T08:15:00.000Z' },
+      };
+      expect((await put(skippedTime).expect(200)).body).toEqual([expect.objectContaining(skippedTime)]);
+    });
+
+    it('expands a series on its local weekdays using the offset of each occurrence', async () => {
+      const owner = await register();
+      const timeZone = 'America/New_York';
+      await http().put('/me/shifts/series').set(auth(owner.token)).send({
+        requestId: randomUUID(), date: '2026-03-01', start: '22:00', end: '06:00',
+        rule: { type: 'weekdays', days: [0] },
+        timing: { timeZone, startsAt: '2026-03-02T03:00:00.000Z', endsAt: '2026-03-02T11:00:00.000Z' },
+      }).expect(204);
+      const listed = await http().get('/me/shifts?from=2026-03-01&to=2026-03-10').set(auth(owner.token)).expect(200);
+      expect(listed.body).toEqual([
+        expect.objectContaining({ date: '2026-03-01', timing: { timeZone, startsAt: '2026-03-02T03:00:00.000Z', endsAt: '2026-03-02T11:00:00.000Z' } }),
+        expect.objectContaining({ date: '2026-03-08', timing: { timeZone, startsAt: '2026-03-09T02:00:00.000Z', endsAt: '2026-03-09T10:00:00.000Z' } }),
+      ]);
+    });
+
     it('keeps existing shifts when synchronizing the old SQLite schema', async () => {
       const legacy = await new DataSource({ type: 'better-sqlite3', database: ':memory:', entities: [Shift] }).initialize();
       try {
@@ -95,7 +136,7 @@ describe('API', () => {
         await legacy.query('INSERT INTO "shift" ("id", "userId", "date", "start", "end", "note") VALUES (?, ?, ?, ?, ?, ?)', Object.values(original));
         await legacy.synchronize();
         expect(await legacy.getRepository(Shift).find()).toEqual([
-          { ...original, recordKey: 'single', throughDate: null, recurrence: null, revision: 0 },
+          { ...original, recordKey: 'single', throughDate: null, recurrence: null, revision: 0, timeZone: null },
         ]);
         const tables = await legacy.query('SELECT name FROM sqlite_master WHERE type = ? AND name LIKE ?', ['table', 'shift%']);
         expect(tables).toEqual([{ name: 'shift' }]);

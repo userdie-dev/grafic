@@ -1,7 +1,33 @@
+import { getLocalTimeZone, parseAbsolute, parseDateTime, toCalendarDate, toTime } from '@internationalized/date'
+import type { ShiftClock, ShiftTiming } from '../api/api.dto'
 import { iso } from './dates'
 import type { Shift, ShiftInput } from './dto'
 
-/** The server stores shift dates and times in UTC; the UI shows them in the device's zone. */
+/** Convert both ends separately: an overnight shift can cross a DST transition. */
+export function toShiftTiming(shift: ShiftClock, timeZone = getLocalTimeZone()): ShiftTiming {
+  const start = parseDateTime(`${shift.date}T${shift.start}`)
+  const endTime = parseDateTime(`${shift.date}T${shift.end}`)
+  const end = shift.end <= shift.start ? endTime.add({ days: 1 }) : endTime
+  const startsAt = start.toDate(timeZone)
+  let endsAt = end.toDate(timeZone)
+  if (endsAt <= startsAt) {
+    // A jump forward can push a nonexistent start time past the requested end.
+    endsAt = new Date(+startsAt + (+end.toDate('UTC') - +start.toDate('UTC')))
+  }
+  return { timeZone, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() }
+}
+
+export function localizeShift<T extends ShiftClock & { timing?: ShiftTiming }>(shift: T, timeZone = getLocalTimeZone()): T {
+  if (!shift.timing) return shift
+  const start = parseAbsolute(shift.timing.startsAt, timeZone)
+  const end = parseAbsolute(shift.timing.endsAt, timeZone)
+  return {
+    ...shift,
+    date: toCalendarDate(start).toString(),
+    start: toTime(start).toString().slice(0, 5),
+    end: toTime(end).toString().slice(0, 5),
+  }
+}
 
 const p2 = (n: number) => String(n).padStart(2, '0')
 const hm = (d: Date) => `${p2(d.getHours())}:${p2(d.getMinutes())}`

@@ -4,9 +4,10 @@ import { isValid, parseISO } from 'date-fns';
 import { Between, EntityManager, In, IsNull, LessThanOrEqual, MoreThanOrEqual, Not, Repository } from 'typeorm';
 import { Shift, ShiftRecurrence, ShiftRule } from '../entities/shift.entity.js';
 import { User } from '../entities/user.entity.js';
-import { DATE_RE, SaveShiftSeriesDto, ShiftDto } from './shifts.dto.js';
+import { DATE_RE, MoveScheduleDto, SaveShiftSeriesDto, ShiftDto } from './shifts.dto.js';
+import { shiftTiming, validateShiftTiming } from './shift-timing.js';
 
-type ListedShift = Pick<Shift, 'id' | 'userId' | 'date' | 'start' | 'end' | 'note'>;
+type ListedShift = Pick<Shift, 'id' | 'userId' | 'date' | 'start' | 'end' | 'note' | 'timeZone'>;
 type SeriesShift = { shift: ListedShift; series: Shift; recurrence: ShiftRecurrence; cancelled: boolean };
 type DateRange = { from: string; to: string };
 
@@ -34,8 +35,12 @@ function matches(rule: ShiftRule, offset: number, time: number) {
   return rule.days.includes(new Date(time).getUTCDay());
 }
 
-function listed({ id, userId, date, start, end, note }: Shift): ListedShift {
-  return { id, userId, date, start, end, note };
+function listed({ id, userId, date, start, end, note, timeZone }: Shift): ListedShift {
+  return { id, userId, date, start, end, note, timeZone };
+}
+
+function serialize({ timeZone, ...shift }: ListedShift) {
+  return timeZone ? { ...shift, timing: shiftTiming(shift, timeZone) } : shift;
 }
 
 function moveRecurrence(recurrence: ShiftRecurrence, offset: number): ShiftRecurrence {
@@ -70,20 +75,24 @@ export class ShiftsService {
       order: { date: 'DESC', start: 'ASC', id: 'ASC' },
     });
     return rows.map((row) => ({
-      ...listed(row),
+      ...serialize(listed(row)),
       rule: row.recurrence?.rule ?? null,
       presetName: row.recurrence?.presetName ?? null,
       throughDate: row.throughDate,
     }));
   }
 
-  async moveSchedule(userId: string, id: string, date: string) {
+  async moveSchedule(userId: string, id: string, { date, timing }: MoveScheduleDto) {
     this.assertDate(date);
     if (!UUID.test(id)) throw new NotFoundException();
 
     await this.write(userId, async (manager) => {
       const row = await manager.findOneBy(Shift, { id, userId });
       if (!row) throw new NotFoundException();
+      if (timing && row.timeZone && row.timeZone !== timing.timeZone) {
+        throw new BadRequestException('Cannot change the time zone of a schedule when moving it');
+      }
+      validateShiftTiming({ ...row, date }, timing);
       if (date === row.date) return;
 
       if (row.recurrence && row.throughDate) {
@@ -103,6 +112,7 @@ export class ShiftsService {
       }
 
       row.date = date;
+      row.timeZone ??= timing?.timeZone ?? null;
       await manager.save(row);
     });
   }
@@ -141,11 +151,14 @@ export class ShiftsService {
     for (const { shift, cancelled } of recurring.values()) {
       if (!cancelled) shifts.push(shift);
     }
-    return shifts.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+    return shifts.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)).map(serialize);
   }
 
   async upsert(userId: string, items: ShiftDto[]) {
-    items.forEach((item) => this.assertDate(item.date));
+    for (const item of items) {
+      this.assertDate(item.date);
+      validateShiftTiming(item, item.timing);
+    }
     if (!items.length) return [];
     return this.write(userId, async (manager) => {
       const shifts = manager.getRepository(Shift);
@@ -162,21 +175,24 @@ export class ShiftsService {
         const occurrence = recurring.get(ownerSlot({ userId, ...item }));
         const note = item.note ?? null;
         if (occurrence) {
-          occurrence.recurrence.exceptions[item.date] = { end: item.end, note };
+          const timeZone = item.timing?.timeZone ?? occurrence.shift.timeZone;
+          occurrence.recurrence.exceptions[item.date] = { end: item.end, note, ...(timeZone && { timeZone }) };
           changedSeries.add(occurrence.series);
-          bySlot.set(key, { ...occurrence.shift, id: stored?.id ?? occurrence.shift.id, end: item.end, note });
+          bySlot.set(key, { ...occurrence.shift, id: stored?.id ?? occurrence.shift.id, end: item.end, note, timeZone });
         } else {
-          singles.push(shifts.create({ ...stored, ...item, userId, note }));
+          const { timing, ...shift } = item;
+          singles.push(shifts.create({ ...stored, ...shift, userId, note, timeZone: timing?.timeZone ?? stored?.timeZone ?? null }));
         }
       }
       await shifts.save([...changedSeries]);
       for (const shift of await shifts.save(singles)) bySlot.set(slot(shift), listed(shift));
-      return items.map((item) => bySlot.get(slot(item))!);
+      return items.map((item) => serialize(bySlot.get(slot(item))!));
     });
   }
 
   async saveSeries(userId: string, dto: SaveShiftSeriesDto) {
     this.assertDate(dto.date);
+    validateShiftTiming(dto, dto.timing);
     const toDate = dateString(timestamp(dto.date) + (SERIES_DAYS - 1) * DAY_MS);
     this.assertDate(toDate);
     await this.write(userId, async (manager) => {
@@ -188,7 +204,7 @@ export class ShiftsService {
         userId, date: dto.date, throughDate: toDate, recordKey: dto.requestId,
         revision: (latest?.revision ?? 0) + 1,
         recurrence: { rule: dto.rule.toRule(), exceptions: {}, ...(presetName && { presetName }) },
-        start: dto.start, end: dto.end, note: dto.note ?? null,
+        start: dto.start, end: dto.end, note: dto.note ?? null, timeZone: dto.timing?.timeZone ?? null,
       }).orIgnore().execute();
     });
   }
@@ -246,6 +262,7 @@ export class ShiftsService {
         const shift = {
           ...listed(row), id: `series-${row.id}-${date}`, date,
           end: override?.end ?? row.end, note: override ? override.note : row.note,
+          timeZone: override?.timeZone ?? row.timeZone,
         };
         const key = ownerSlot(shift);
         if (!occurrences.has(key)) {

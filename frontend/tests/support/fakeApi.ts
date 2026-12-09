@@ -3,7 +3,10 @@
  * error messages, and is shared by the MSW contract tests (vitest) and the Playwright e2e suite.
  */
 import type { Device, Shift, ShiftInput, Subscription } from '../../src/shared/lib/dto'
-import type { SocialLinks } from '../../src/shared/api/api.dto'
+import type { ShiftTiming, SocialLinks } from '../../src/shared/api/api.dto'
+import { toShiftTiming } from '../../src/shared/lib/tz'
+
+type ScheduleShift = Shift & { timing?: ShiftTiming }
 
 export interface FakeRequest {
   method: string
@@ -35,7 +38,7 @@ const fail = (status: number, message: string | string[]): FakeResponse => ({ st
 export class FakeApi {
   users: User[] = []
   /** per-user shifts, keyed like the backend does it: date|start */
-  private shifts = new Map<string, Map<string, Shift>>()
+  private shifts = new Map<string, Map<string, ScheduleShift>>()
   subs: (Subscription & { subscriberId: string })[] = []
   /** every request seen, in order; lets tests assert on what the client actually sent */
   log: FakeRequest[] = []
@@ -62,16 +65,19 @@ export class FakeApi {
     return user
   }
 
-  shiftsOf(userId: string): Shift[] {
+  shiftsOf(userId: string): ScheduleShift[] {
     return [...(this.shifts.get(userId)?.values() ?? [])].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
   }
 
-  private put(userId: string, items: ShiftInput[]) {
-    const mine = this.shifts.get(userId) ?? new Map<string, Shift>()
+  private put(userId: string, items: (ShiftInput & { timing?: ShiftTiming })[]) {
+    const mine = this.shifts.get(userId) ?? new Map<string, ScheduleShift>()
     this.shifts.set(userId, mine)
     return items.map((i) => {
       const k = `${i.date}|${i.start}`
-      const shift: Shift = { id: mine.get(k)?.id ?? this.id('shift'), date: i.date, start: i.start, end: i.end, note: i.note ?? null }
+      const shift: ScheduleShift = {
+        id: mine.get(k)?.id ?? this.id('shift'), date: i.date, start: i.start, end: i.end, note: i.note ?? null,
+        ...(i.timing && { timing: i.timing }),
+      }
       mine.set(k, shift)
       return shift
     })
@@ -161,13 +167,14 @@ export class FakeApi {
       if (!entry) return fail(404, 'Not Found')
 
       const [oldKey, shift] = entry
-      const date = (req.body as { date?: string } | undefined)?.date
+      const { date, timing } = (req.body ?? {}) as { date?: string; timing?: ShiftTiming }
       if (!date || !DATE_RE.test(date)) return fail(400, 'Invalid date')
       const newKey = `${date}|${shift.start}`
       if (oldKey === newKey) return ok(undefined, 204)
       if (mine!.has(newKey)) return fail(409, 'A shift already starts at this time on the selected date')
       mine!.delete(oldKey)
-      mine!.set(newKey, { ...shift, date })
+      const moved = { ...shift, date }
+      mine!.set(newKey, { ...moved, timing: timing ?? (shift.timing && toShiftTiming(moved, shift.timing.timeZone)) })
       return ok(undefined, 204)
     }
 

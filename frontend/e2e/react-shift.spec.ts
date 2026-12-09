@@ -6,6 +6,9 @@ test("сохраняет смену и отображает её после пе
   await app.getByRole("button", { name: "Сохранить" }).click();
   await expect.poll(() => api.shiftsOf(api.users[0]!.id).length).toBe(1);
   expect(api.shiftsOf(api.users[0]!.id)[0]).toMatchObject({ date: "2026-03-10", start: "09:00", end: "18:00" });
+  expect(api.log.find(({ method, path }) => method === "PUT" && path === "/me/shifts")?.body).toMatchObject({
+    shifts: [{ timing: { timeZone: "Europe/Moscow", startsAt: "2026-03-10T06:00:00.000Z", endsAt: "2026-03-10T15:00:00.000Z" } }],
+  });
   await expect(app.getByText("09:00–18:00")).toHaveCount(0);
   await app.reload();
   await expect(app.getByRole("img", { name: "Моя рабочая смена" })).toHaveCount(1);
@@ -98,6 +101,7 @@ test("сохраняет еженедельный пресет и показыв
   expect(requestId).toEqual(expect.any(String));
   expect(saved).toEqual({
     date: "2026-03-10", start: "09:00", end: "18:00", rule: { type: "weekly" }, presetName: "Обычный",
+    timing: { timeZone: "Europe/Moscow", startsAt: "2026-03-10T06:00:00.000Z", endsAt: "2026-03-10T15:00:00.000Z" },
   });
   await expect(app.getByRole("dialog")).toHaveCount(0);
   expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);

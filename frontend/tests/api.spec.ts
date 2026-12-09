@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { resetLocalTimeZone, setLocalTimeZone } from "@internationalized/date";
 import * as api from "@/shared/api/api";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() }));
@@ -21,11 +22,27 @@ it("fetches schedules with complete date ranges only", async () => {
   expect(http.get).toHaveBeenLastCalledWith("/friends/shifts", { params: { from: "2026-03-01", to: "2026-03-31" } });
 });
 it("saves shift payloads and safely encodes deletion identifiers", async () => {
-  const shifts = [{ date: "2026-03-10", start: "22:00", end: "06:00", note: "Ночная" }];
-  expect(await api.saveMyShifts(shifts)).toEqual({ ok: true });
-  expect(http.put).toHaveBeenCalledWith("/me/shifts", { shifts });
+  const shift = { date: "2026-03-10", start: "01:00", end: "06:00", note: "Ночная" };
+  const timeZone = "Asia/Yekaterinburg";
+  setLocalTimeZone(timeZone);
+  try {
+    expect(await api.saveMyShifts([shift])).toEqual({ ok: true });
+    expect(http.put).toHaveBeenLastCalledWith("/me/shifts", { shifts: [{
+      ...shift,
+      timing: { timeZone, startsAt: "2026-03-09T20:00:00.000Z", endsAt: "2026-03-10T01:00:00.000Z" },
+    }] });
+  } finally {
+    resetLocalTimeZone();
+  }
   await api.deleteMyShift("a/b?");
   expect(http.delete).toHaveBeenCalledWith("/me/shifts/a%2Fb%3F");
+});
+it("converts a moved shift in the schedule's original time zone", async () => {
+  await api.moveMySchedule({ id: "shift", date: "2026-03-08", start: "09:00", end: "18:00", timeZone: "America/New_York" });
+  expect(http.put).toHaveBeenLastCalledWith("/me/shifts/schedules/shift", {
+    date: "2026-03-08",
+    timing: { timeZone: "America/New_York", startsAt: "2026-03-08T13:00:00.000Z", endsAt: "2026-03-08T22:00:00.000Z" },
+  });
 });
 it("lists, adds and removes subscriptions", async () => {
   await api.getSubscriptions();

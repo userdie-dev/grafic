@@ -11,16 +11,26 @@ export type DeviceLinkCode = {
   expiresAt: string;
 };
 
-export type Shift = {
-  id: string;
-  userId: string;
+export type ShiftClock = {
   date: string;
   start: string;
   end: string;
-  note: string | null;
 };
 
-export type ShiftInput = Omit<Shift, "id" | "userId" | "note"> & {
+export type ShiftTiming = {
+  timeZone: string;
+  startsAt: string;
+  endsAt: string;
+};
+
+export type Shift = ShiftClock & {
+  id: string;
+  userId: string;
+  note: string | null;
+  timing?: ShiftTiming;
+};
+
+export type ShiftInput = ShiftClock & {
   note?: string;
 };
 

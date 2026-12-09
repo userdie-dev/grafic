@@ -9,7 +9,7 @@ export type ShiftRecurrence = {
   rule: ShiftRule;
   presetName?: string;
   // Missing dates use the series defaults; null cancels that occurrence.
-  exceptions: Record<string, { end: string; note: string | null } | null>;
+  exceptions: Record<string, { end: string; note: string | null; timeZone?: string } | null>;
 };
 
 @Entity()
@@ -33,6 +33,11 @@ export class Shift {
   /** HH:mm */
   @Column()
   end: string;
+
+  // The wall-clock fields retain the schedule's calendar and recurrence rules.
+  // Older records do not have a known time zone and keep their original behavior.
+  @Column({ type: 'varchar', nullable: true })
+  timeZone: string | null;
 
   @Column({ type: 'varchar', nullable: true })
   note: string | null;

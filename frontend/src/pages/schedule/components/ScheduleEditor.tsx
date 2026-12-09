@@ -1,5 +1,5 @@
 import { Button, Calendar, DateField, DatePicker, Drawer, Label, Typography } from "@heroui/react";
-import { parseDate, type CalendarDate } from "@internationalized/date";
+import { getLocalTimeZone, parseDate, type CalendarDate } from "@internationalized/date";
 import axios from "axios";
 import { format, parseISO } from "date-fns";
 import { CalendarArrowUp, CalendarDays, Clock, Pencil, Repeat2, Trash } from "lucide-react";
@@ -48,7 +48,15 @@ function ScheduleDrawer({ schedules, onClose }: { schedules: ReturnType<typeof u
 
   function applyEdit() {
     if (edit?.type === "move" && edit.date) {
-      move.mutate({ id: edit.id, date: edit.date.toString() }, { onSuccess: () => setEdit(null) });
+      const schedule = schedules.data?.find(({ id }) => id === edit.id);
+      if (!schedule) return;
+      move.mutate({
+        id: edit.id,
+        date: edit.date.toString(),
+        start: schedule.start,
+        end: schedule.end,
+        timeZone: schedule.timing?.timeZone,
+      }, { onSuccess: () => setEdit(null) });
     } else if (edit?.type === "delete") {
       remove.mutate(edit.id, { onSuccess: () => setEdit(null) });
     }
@@ -87,6 +95,7 @@ function ScheduleDrawer({ schedules, onClose }: { schedules: ReturnType<typeof u
                   {schedules.data?.map((schedule) => {
                     const active = edit?.id === schedule.id ? edit : null;
                     const rule = schedule.rule;
+                    const timeZone = schedule.timing?.timeZone;
                     const period = schedule.throughDate
                       ? `${displayDate(schedule.date)} — ${displayDate(schedule.throughDate)}`
                       : displayDate(schedule.date);
@@ -110,6 +119,7 @@ function ScheduleDrawer({ schedules, onClose }: { schedules: ReturnType<typeof u
                             <Typography type="body-sm" className="flex items-center gap-2 font-semibold tabular-nums">
                               <Clock aria-hidden="true" size={16} className="shrink-0 text-muted" />
                               {schedule.start}–{schedule.end}
+                              {timeZone && timeZone !== getLocalTimeZone() && ` (${timeZone})`}
                             </Typography>
                             {rule && (
                               <Typography type="body-sm" color="muted" className="flex items-center gap-2 tabular-nums">

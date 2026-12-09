@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { resetLocalTimeZone, setLocalTimeZone } from "@internationalized/date";
 import { useCalendarSchedule } from "@/pages/schedule/store/calendar.hooks";
 
 const mocks = vi.hoisted(() => ({
@@ -23,8 +24,22 @@ it("combines own and friend shifts with display metadata and requested range", (
     { personId: "me", name: "Я", color: "#2563eb", shift },
     { personId: "anna", name: "Анна", color: "#abcdef" },
   ]);
-  expect(mocks.mine).toHaveBeenCalledWith("2026-03-01", "2026-03-31");
-  expect(mocks.schedules).toHaveBeenCalledWith("2026-03-01", "2026-03-31");
+  expect(mocks.mine).toHaveBeenCalledWith("2026-02-27", "2026-04-02");
+  expect(mocks.schedules).toHaveBeenCalledWith("2026-02-27", "2026-04-02");
+});
+it("includes a friend's shift when it moves across a month boundary in the viewer's zone", () => {
+  mocks.schedules.mockReturnValue(result([{ ownerId: "anna", shifts: [{
+    ...shift, date: "2026-02-28", start: "22:00", end: "23:00",
+    timing: { timeZone: "UTC", startsAt: "2026-02-28T22:00:00.000Z", endsAt: "2026-02-28T23:00:00.000Z" },
+  }] }]));
+  setLocalTimeZone("Europe/Moscow");
+  try {
+    expect(useCalendarSchedule("2026-03-01", "2026-03-31").entries[1]).toMatchObject({
+      personId: "anna", shift: { date: "2026-03-01", start: "01:00", end: "02:00" },
+    });
+  } finally {
+    resetLocalTimeZone();
+  }
 });
 it("uses fallback metadata for unknown friends", () => {
   mocks.friends.mockReturnValue([]);

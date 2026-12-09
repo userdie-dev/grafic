@@ -1,5 +1,24 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { toLocalShift, toUtcInput } from '../src/shared/lib/tz'
+import { localizeShift, toLocalShift, toShiftTiming, toUtcInput } from '../src/shared/lib/tz'
+
+it('renders an overnight shift from its UTC timestamps and leaves legacy shifts unchanged', () => {
+  const shift = { date: '2026-03-07', start: '22:00', end: '08:00' }
+  const timing = toShiftTiming(shift, 'America/New_York')
+  expect(timing).toEqual({
+    timeZone: 'America/New_York', startsAt: '2026-03-08T03:00:00.000Z', endsAt: '2026-03-08T12:00:00.000Z',
+  })
+  expect(localizeShift({ ...shift, timing }, 'Europe/Moscow')).toEqual({
+    date: '2026-03-08', start: '06:00', end: '15:00', timing,
+  })
+  expect(localizeShift(shift, 'Europe/Moscow')).toBe(shift)
+})
+
+it('preserves a positive shift duration when the clocks skip the requested start', () => {
+  const timeZone = 'America/New_York'
+  expect(toShiftTiming({ date: '2026-03-08', start: '02:45', end: '03:15' }, timeZone)).toEqual({
+    timeZone, startsAt: '2026-03-08T07:45:00.000Z', endsAt: '2026-03-08T08:15:00.000Z',
+  })
+})
 
 describe('UTC <-> local shifts', () => {
   it('round-trips a shift, including an overnight one', () => {
