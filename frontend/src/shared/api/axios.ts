@@ -1,10 +1,16 @@
 import axios from "axios";
+import type { AxiosRequestConfig } from "axios";
 import { useDeviceStore } from "@/app/store/device.store";
 
 export const API_URL =
   import.meta.env.VITE_API_URL ?? "https://grafic-seven.vercel.app/";
 
 export const http = axios.create({ baseURL: API_URL, timeout: 15_000 });
+
+export function request<T>(config: AxiosRequestConfig): Promise<T> {
+  // The response interceptor unwraps AxiosResponse to the API body.
+  return http.request<unknown, unknown>(config) as Promise<T>;
+}
 
 http.interceptors.request.use((config) => {
   const token = useDeviceStore.getState().device?.token;

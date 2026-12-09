@@ -1,0 +1,34 @@
+// Application adapters preserved when regenerating the Axios client.
+import { toShiftTiming } from "../../lib/tz";
+import type { ShiftClock, ShiftInput, ShiftSeriesInput, SocialLinks } from "../api.dto";
+
+const dateRange = (from?: string, to?: string) =>
+  from && to ? { from, to } : undefined;
+
+export const linkDevice = (code: string) => linkDeviceRequest({ code });
+
+export const getSocialLinks = () =>
+  getSocialLinksRequest().then((data) => data.socialLinks);
+
+export const saveSocialLinks = (links: SocialLinks) =>
+  saveSocialLinksRequest(links).then((data) => data.socialLinks);
+
+export const getMyShifts = (from?: string, to?: string) =>
+  getMyShiftsRequest(dateRange(from, to));
+
+export const saveMyShifts = (shifts: ShiftInput[]) =>
+  saveMyShiftsRequest({
+    shifts: shifts.map((shift) => ({ ...shift, timing: toShiftTiming(shift) })),
+  });
+
+export const saveMyShiftSeries = (series: ShiftSeriesInput) =>
+  saveMyShiftSeriesRequest({ ...series, timing: toShiftTiming(series) });
+
+export const moveMySchedule = ({ id, timeZone, ...shift }: ShiftClock & { id: string; timeZone?: string }) =>
+  moveMyScheduleRequest(id, { date: shift.date, timing: toShiftTiming(shift, timeZone) });
+
+export const subscribeToFriend = (code: string) => subscribeToFriendRequest({ code });
+
+/** Returns every subscribed friend and that friend's shifts in one response. */
+export const getFriendSchedules = (from?: string, to?: string) =>
+  getFriendSchedulesRequest(dateRange(from, to));

@@ -3,6 +3,7 @@
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path android/keystore.properties)) { throw 'Нет android/keystore.properties (см. keystore.properties.example)' }
 npm ci
+npm --prefix ../backend ci --ignore-scripts
 npm run build
 npx cap sync android
 Push-Location android

@@ -43,3 +43,5 @@ test-results
 playwright-report
 
 .env
+
+/src/shared/api/generated/

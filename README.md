@@ -38,6 +38,7 @@ API будет доступен на `http://localhost:3000`
 ```bash
 cd frontend
 npm install
+npm run sdk:generate
 npm run dev
 ```
 
@@ -64,6 +65,16 @@ npm run dev
 - Pinia для state management
 - Tailwind CSS для стилей
 - Подробнее: [frontend/README.md](frontend/README.md)
+
+## TypeScript SDK
+
+SDK не хранится в Git. После клонирования или изменения HTTP-контракта установите зависимости обеих частей проекта и запустите из корня:
+
+```bash
+npm --prefix frontend run sdk:generate
+```
+
+Команда экспортирует OpenAPI из контроллеров NestJS в `backend/dist/openapi.json` без запуска сервера и подключения к БД. Затем Orval обновляет Axios-клиент [api.ts](frontend/src/shared/api/generated/api.ts) и типы [dto.ts](frontend/src/shared/api/generated/dto.ts). Прикладные адаптеры добавляются к клиенту из [шаблона](frontend/scripts/sdk-adapters.ts.template), поэтому сгенерированные файлы не нужно редактировать вручную. Сборка `npm --prefix frontend run build` выполняет генерацию автоматически через `prebuild`.
 
 ## Production
 
