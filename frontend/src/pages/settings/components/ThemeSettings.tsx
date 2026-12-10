@@ -8,19 +8,19 @@ const options = [
     value: "light",
     title: "Светлая",
     icon: Sun,
-    tint: "bg-amber-200 text-amber-800",
+    tint: "bg-amber-200 text-amber-800 app-light:bg-accent app-light:text-accent-foreground",
   },
   {
     value: "dark",
     title: "Тёмная",
     icon: Moon,
-    tint: "bg-indigo-200 text-indigo-800",
+    tint: "bg-indigo-200 text-indigo-800 app-light:bg-foreground app-light:text-background",
   },
   {
     value: "system",
     title: "Системная",
     icon: Smartphone,
-    tint: "bg-emerald-200 text-emerald-800",
+    tint: "bg-emerald-200 text-emerald-800 app-light:bg-(--app-olive-tint) app-light:text-foreground",
   },
 ] satisfies { value: Theme; title: string; icon: typeof Sun; tint: string }[];
 

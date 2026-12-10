@@ -36,7 +36,7 @@ export default function DeviceSettings() {
       <SettingsSection title="Устройства">
         <SettingsRow
           icon={Smartphone}
-          tint="bg-sky-200 text-sky-800"
+          tint="bg-sky-200 text-sky-800 app-light:bg-accent-soft app-light:text-accent-soft-foreground"
           title={title}
           onClick={() => {
             setOpen(true);

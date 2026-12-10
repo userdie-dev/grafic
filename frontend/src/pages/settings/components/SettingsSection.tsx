@@ -42,7 +42,7 @@ export function SettingsRow({
     <button
       type="button"
       className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left
-        focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent
+        focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus
         active:bg-surface-secondary ${isMobile ? "" : "hover:bg-surface-secondary"} motion-safe:transition-colors ${className}`}
       {...props}
     >

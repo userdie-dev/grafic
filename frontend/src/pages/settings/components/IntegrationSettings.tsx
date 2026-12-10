@@ -34,7 +34,7 @@ export default function IntegrationSettings() {
       <SettingsSection title="Интеграции">
         <SettingsRow
           icon={Share2}
-          tint="bg-sky-200 text-sky-800"
+          tint="bg-sky-200 text-sky-800 app-light:bg-(--app-olive-tint) app-light:text-foreground"
           title="Социальные сети"
           onClick={() => setIsOpen(true)}
         >

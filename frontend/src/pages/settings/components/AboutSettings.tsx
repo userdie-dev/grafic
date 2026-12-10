@@ -42,7 +42,7 @@ export default function AboutSettings() {
       <SettingsSection title="О приложении">
         <SettingsRow
           icon={CircleHelp}
-          tint="bg-violet-200 text-violet-800"
+          tint="bg-violet-200 text-violet-800 app-light:bg-warning app-light:text-warning-foreground"
           title="Как пользоваться"
           onClick={() => {
             setIndex(0);
@@ -52,7 +52,7 @@ export default function AboutSettings() {
           <ChevronRight className="size-5 text-muted" />
         </SettingsRow>
         <div className="flex w-full items-center gap-3 px-3 py-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-200 text-emerald-800">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-200 text-emerald-800 app-light:bg-(--app-olive-tint) app-light:text-foreground">
             <Info className="size-5" />
           </span>
           <Typography className="min-w-0 flex-1 text-base font-semibold leading-tight">

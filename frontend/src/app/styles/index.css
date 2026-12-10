@@ -6,6 +6,8 @@
   --font-sans: "Nunito Variable", sans-serif;
 }
 
+@custom-variant app-light (&:where(:root:not(.dark) *));
+
 button,
 .button,
 .toggle-button,
@@ -77,15 +79,40 @@ body,
 }
 
 :root:not(.dark) {
-  --background: oklch(0.92 0.008 265);
-  --surface: oklch(0.96 0.006 265);
-  --surface-secondary: oklch(0.92 0.008 265);
-  --surface-tertiary: oklch(0.89 0.008 265);
-  --overlay: oklch(0.96 0.006 265);
-  --default: oklch(0.89 0.008 265);
-  --field-background: oklch(0.98 0.004 265);
-  --border: oklch(0.84 0.008 265);
-  --separator: oklch(0.87 0.008 265);
+  --background: #ebe9d2;
+  --foreground: #403d38;
+  --muted: #6b604b;
+  --surface: #f7f4e4;
+  --surface-secondary: #ede7ce;
+  --surface-tertiary: #e5dbb9;
+  --overlay: var(--surface);
+  --default: var(--surface-tertiary);
+  --default-foreground: var(--foreground);
+  --field-background: #fffcf0;
+  --field-foreground: var(--foreground);
+  --border: #d0c5a3;
+  --separator: #ddd4b8;
+  --segment: var(--field-background);
+  --segment-foreground: var(--foreground);
+
+  --accent: #d8b65d;
+  --accent-foreground: #3d2d14;
+  --accent-soft: #f0e1b4;
+  --accent-soft-hover: #ead59a;
+  --accent-soft-foreground: #6b4d1c;
+  --focus: #8a6221;
+  --success: #526429;
+  --success-foreground: var(--field-background);
+  --warning: #f9824a;
+  --warning-foreground: var(--accent-foreground);
+  --danger: #a54131;
+
+  --text-primary: var(--accent-soft-foreground);
+  --text-secondary: var(--muted);
+  --app-olive-tint: #c5d29d;
+
+  background-color: var(--background);
+  color: var(--foreground);
 }
 
 @utility text-primary {
