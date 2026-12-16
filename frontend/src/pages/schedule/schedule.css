@@ -121,7 +121,8 @@
 }
 
 .schedule-calendar .calendar__cell.schedule-calendar__holiday .schedule-calendar__day {
-  color: light-dark(var(--danger), #e87b88);
+  color: light-dark(#a6223c, #e87b88);
+  font-weight: 600;
 }
 
 .schedule-calendar .calendar__cell.schedule-calendar__holiday[data-today="true"] .schedule-calendar__day {
