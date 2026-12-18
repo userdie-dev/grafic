@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { freeDays } from '../src/shared/lib/commonOff'
 import { iso, monthGrid } from '../src/shared/lib/dates'
 import { isNightShift } from '../src/shared/lib/night'
-import { BUILTIN_PRESETS, works } from '../src/shared/lib/presets'
+import { BUILTIN_PRESETS, works, type Preset } from '../src/shared/lib/presets'
 import { toLocalShift, toUtcInput } from '../src/shared/lib/tz'
 
 const ZONES = ['UTC', 'Europe/Moscow', 'Asia/Vladivostok', 'America/New_York', 'Asia/Kathmandu', 'Australia/Lord_Howe', 'Pacific/Auckland']
@@ -177,11 +177,18 @@ describe('presets', () => {
     )
   })
 
-  it('the plain preset only marks the first day', () => {
-    const plain = BUILTIN_PRESETS.find((p) => p.rule.type === 'weekly')!
+  it.each(['once', 'weekly'] as const)('the %s rule only marks the first day', (type) => {
+    const preset: Preset = {
+      id: type,
+      label: type,
+      hint: '',
+      rule: { type },
+      day: ['09:00', '18:00'],
+      night: ['22:00', '06:00'],
+    }
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 400 }), fc.integer({ min: 0, max: 6 }), (o, d) => {
-        expect(works(plain, o, d)).toBe(o === 0)
+        expect(works(preset, o, d)).toBe(o === 0)
       }),
     )
   })

@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
 import { WEEKDAYS, gridRange, iso, monthGrid } from '../src/shared/lib/dates'
 import { MOCK_FRIENDS, mockShifts } from '../src/shared/lib/mock'
-import { BUILTIN_PRESETS, describe as describePreset, works, type Preset } from '../src/shared/lib/presets'
+import { BUILTIN_PRESETS, describe as describePreset, describeRule, works, type Preset } from '../src/shared/lib/presets'
 import { freeDays } from '../src/shared/lib/commonOff'
 import { commonFreeWindows } from '../src/shared/lib/freeHours'
 import { deviceTimeZone, holidayAt, holidayName, zonedIso } from '../src/shared/lib/holidays'
@@ -40,13 +40,16 @@ describe('mock friends', () => {
 })
 
 describe('presets', () => {
-  const [once, weekly, five, , twoTwo] = BUILTIN_PRESETS as [Preset, Preset, Preset, Preset, Preset]
+  const five = BUILTIN_PRESETS.find((preset) => preset.id === '5/2')
+  const twoTwo = BUILTIN_PRESETS.find((preset) => preset.id === '2/2')
+  assert(five, 'Expected a built-in 5/2 preset')
+  assert(twoTwo, 'Expected a built-in 2/2 preset')
 
   it('describes presets', () => {
     expect(describePreset(five)).toBe(five.hint) // explicit hint wins
     expect(describePreset(twoTwo)).toBe('2 раб., 2 вых., начиная с выбранного дня')
-    expect(describePreset(weekly)).toBe('')
-    expect(describePreset(once)).toBe('Только на выбранный день')
+    expect(describeRule({ type: 'weekly' })).toBe('')
+    expect(describeRule({ type: 'once' })).toBe('')
     const wd: Preset = { ...five, hint: '', rule: { type: 'weekdays', days: [0, 3, 1] } }
     expect(describePreset(wd)).toBe('Рабочие дни: Пн, Ср, Вс')
   })
@@ -55,10 +58,6 @@ describe('presets', () => {
     expect([0, 1, 2, 3, 4].map((i) => works(twoTwo, i, 0))).toEqual([true, true, false, false, true])
     expect(works(five, 0, 1)).toBe(true)
     expect(works(five, 0, 6)).toBe(false)
-    expect(works(weekly, 0, 3)).toBe(true)
-    expect(works(weekly, 1, 3)).toBe(false)
-    expect(works(once, 0, 3)).toBe(true)
-    expect(works(once, 1, 3)).toBe(false)
   })
 })
 
