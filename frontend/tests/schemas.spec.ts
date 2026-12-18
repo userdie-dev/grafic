@@ -6,7 +6,7 @@ import { shiftFormDefaults, shiftFormSchema } from "@/pages/schedule/models/shif
 
 describe("React form validation", () => {
   it("provides valid initial shift, friend and group values", () => {
-    expect(shiftFormSchema.parse(shiftFormDefaults)).toEqual({ mode: "single", presetId: "once", start: "09:00", end: "18:00", note: "" });
+    expect(shiftFormSchema.parse(shiftFormDefaults)).toEqual({ mode: "single", presetId: "once", start: "09:00", end: "18:00", includeDaysOff: false, note: "" });
     expect(friendFormSchema.parse({})).toEqual(friendFormDefaults);
     expect(groupSchema.pick({ title: true, color: true }).parse({})).toEqual(groupFormDefaults);
   });

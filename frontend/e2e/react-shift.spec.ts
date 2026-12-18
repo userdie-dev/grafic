@@ -77,7 +77,7 @@ test("оставляет форму при ошибке и сохраняет з
   await expect.poll(() => api.shiftsOf(api.users[0]!.id)[0]?.note).toBe("Ночная смена");
 });
 
-test("сохраняет еженедельный пресет и показывает его одной карточкой", async ({ app, api }) => {
+test("сохраняет пресет с рабочими выходными и показывает его одной карточкой", async ({ app, api }) => {
   let savedSchedules: MySchedule[] = [];
   await app.route("http://localhost:3000/me/shifts/schedules", (route) => route.fulfill({
     headers: { "access-control-allow-origin": "*" }, json: savedSchedules,
@@ -93,14 +93,19 @@ test("сохраняет еженедельный пресет и показыв
   await app.getByRole("button", { name: "Добавить смену" }).click();
   await app.getByRole("button", { name: "Тип графика" }).click();
   await app.getByRole("option", { name: "Пресет", exact: true }).click();
-  await app.getByRole("button", { name: "Один раз Пресет", exact: true }).click();
-  await app.getByRole("option", { name: "Обычный", exact: true }).click();
+  await app.getByRole("button", { name: "5/2 Пресет", exact: true }).click();
+  await app.getByRole("option", { name: "6/1", exact: true }).click();
+  const daysOff = app.getByRole("checkbox", { name: "Работать в выходные и праздники" });
+  await expect(daysOff).not.toBeChecked();
+  await daysOff.press("Space");
+  await expect(daysOff).toBeChecked();
   const request = app.waitForRequest((item) => item.url().endsWith("/me/shifts/series") && item.method() === "PUT");
   await app.getByRole("button", { name: "Сохранить", exact: true }).click();
   const { requestId, ...saved } = (await request).postDataJSON();
   expect(requestId).toEqual(expect.any(String));
   expect(saved).toEqual({
-    date: "2026-03-10", start: "09:00", end: "18:00", rule: { type: "weekly" }, presetName: "Обычный",
+    date: "2026-03-10", start: "09:00", end: "18:00", rule: { type: "weekdays", days: [1, 2, 3, 4, 5, 6] },
+    presetName: "6/1", includeDaysOff: true,
     timing: { timeZone: "Europe/Moscow", startsAt: "2026-03-10T06:00:00.000Z", endsAt: "2026-03-10T15:00:00.000Z" },
   });
   await expect(app.getByRole("dialog")).toHaveCount(0);
@@ -110,8 +115,26 @@ test("сохраняет еженедельный пресет и показыв
   const drawer = app.getByRole("dialog", { name: "Мои графики" });
   const cards = drawer.getByRole("listitem");
   await expect(cards).toHaveCount(1);
-  await expect(cards.getByText("Обычный", { exact: true })).toBeVisible();
+  await expect(cards.getByText("6/1", { exact: true })).toBeVisible();
   await expect(cards.getByText("10.03.2026 — 10.03.2027", { exact: true })).toBeVisible();
+});
+
+test("не сохраняет смену в праздник без разрешения", async ({ app, api }) => {
+  await app.getByTitle("Международный женский день").click();
+  await app.getByRole("button", { name: "Закрыть диаграмму смен" }).click();
+  await app.getByRole("button", { name: "Добавить смену" }).click();
+  const checkbox = app.locator('[data-slot="checkbox-control"]');
+  await expect(app.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(checkbox).toHaveCSS("border-top-width", "2px");
+  await expect(checkbox).not.toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  const save = app.getByRole("button", { name: "Сохранить", exact: true });
+  await expect(save).toBeDisabled();
+  expect(api.shiftsOf(api.users[0]!.id)).toHaveLength(0);
+
+  await app.getByText("Работать в выходные и праздники", { exact: true }).click();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect.poll(() => api.shiftsOf(api.users[0]!.id)[0]?.date).toBe("2026-03-08");
 });
 
 test("открывает диаграмму выбранного дня и отмечает праздник", async ({ app }) => {

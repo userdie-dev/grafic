@@ -1,10 +1,12 @@
-import { Button, Drawer, FieldError, Form, Label, ListBox, Select, TextArea, TextField, TimeField } from "@heroui/react";
+import { Button, Checkbox, Drawer, FieldError, Form, Label, ListBox, Select, TextArea, TextField, TimeField, Typography } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { parseTime } from "@internationalized/date";
+import { isWeekend, parseISO } from "date-fns";
 import { useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { BUILTIN_PRESETS } from "@/shared/lib/presets";
+import { holidayName } from "@/shared/lib/holidays";
 import { useGetPresets } from "../../presets/store/presets.hooks";
 import { useSaveMyShifts } from "@/shared/api/queries";
 import { shiftFormDefaults, shiftFormSchema } from "../models/shift.schema";
@@ -21,17 +23,23 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
   });
   const mode = watch("mode");
   const preset = presets.find((item) => item.id === watch("presetId")) ?? presets[0]!;
+  const rule = mode === "preset" ? preset.rule : { type: "once" } as const;
+  const weekend = isWeekend(parseISO(date));
+  const onlyDaysOff =
+    (rule.type === "once" && (weekend || Boolean(holidayName(date)))) ||
+    (rule.type === "weekly" && weekend) ||
+    (rule.type === "weekdays" && rule.days.every((day) => day === 0 || day === 6));
+  const blocked = onlyDaysOff && !watch("includeDaysOff");
 
   async function submit(values: ShiftFormValues) {
-    const selectedPreset = presets.find((item) => item.id === values.presetId) ?? presets[0]!;
-    const rule = selectedPreset.rule;
+    if (onlyDaysOff && !values.includeDaysOff) return;
     const shift = { date, start: values.start, end: values.end, note: values.note || undefined };
     onSavingChange(true);
     try {
-      if (values.mode === "single" || rule.type === "once") {
+      if (rule.type === "once") {
         await save.mutateAsync([shift]);
       } else {
-        const series = { ...shift, rule, presetName: selectedPreset.label };
+        const series = { ...shift, rule, presetName: preset.label, includeDaysOff: values.includeDaysOff };
         const payload = JSON.stringify(series);
         if (seriesRequest.current?.payload !== payload) {
           seriesRequest.current = { payload, id: crypto.randomUUID() };
@@ -58,7 +66,7 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
           </Select>
         )} />
         {mode === "preset" && <Controller name="presetId" control={control} render={({ field }) => (
-          <Select value={field.value} onChange={(value) => {
+          <Select value={preset.id} onChange={(value) => {
             field.onChange(value);
             const next = presets.find((item) => item.id === value);
             if (next) { setValue("start", next.day[0]); setValue("end", next.day[1]); }
@@ -84,6 +92,21 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
             )} />
           ))}
         </div>
+        <Controller name="includeDaysOff" control={control} render={({ field }) => (
+          <Checkbox name={field.name} isSelected={field.value} onChange={field.onChange} onBlur={field.onBlur}>
+            <Checkbox.Content className="min-h-10">
+              <Checkbox.Control className="size-5 [--border-width-field:2px] [--field-border:var(--muted)] [--field-border-hover:var(--foreground)]">
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>Работать в выходные и праздники</Label>
+            </Checkbox.Content>
+          </Checkbox>
+        )} />
+        {blocked && (
+          <Typography type="body-sm" color="muted">
+            {rule.type === "once" ? "Выбранная дата — выходной или праздник." : "В этом графике смены выпадают только на выходные."}
+          </Typography>
+        )}
         <Controller name="note" control={control} render={({ field }) => (
           <TextField value={field.value} onChange={field.onChange} isInvalid={Boolean(errors.note)} className="flex flex-col gap-2">
             <Label htmlFor="shift-note">Заметка</Label>
@@ -95,7 +118,7 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
       </Drawer.Body>
       <Drawer.Footer>
         <Button type="button" variant="secondary" onPress={onClose} isDisabled={save.isPending}>Отмена</Button>
-        <Button type="submit" isDisabled={save.isPending}>{save.isPending ? "Сохранение…" : "Сохранить"}</Button>
+        <Button type="submit" isDisabled={save.isPending || blocked}>{save.isPending ? "Сохранение…" : "Сохранить"}</Button>
       </Drawer.Footer>
     </Form>
   );

@@ -8,6 +8,8 @@ export type ShiftRule =
 export type ShiftRecurrence = {
   rule: ShiftRule;
   presetName?: string;
+  // Older series have no setting and keep including days off that match their rule.
+  includeDaysOff?: boolean;
   // Missing dates use the series defaults; null cancels that occurrence.
   exceptions: Record<string, { end: string; note: string | null; timeZone?: string } | null>;
 };

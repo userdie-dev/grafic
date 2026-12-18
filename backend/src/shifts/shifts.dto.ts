@@ -2,7 +2,7 @@ import { applyDecorators } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { ApiExtraModels, ApiProperty, ApiPropertyOptional, ApiQuery, getSchemaPath } from '@nestjs/swagger';
 import {
-  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsDefined, IsIn, IsInt, IsObject, IsOptional,
+  ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDefined, IsIn, IsInt, IsObject, IsOptional,
   IsISO8601, IsString, IsTimeZone, IsUUID, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import type { ShiftRule } from '../entities/shift.entity.js';
@@ -146,6 +146,11 @@ export class SaveShiftSeriesDto extends ShiftDto {
   @IsString()
   @MaxLength(100)
   presetName?: string;
+
+  @ApiPropertyOptional({ type: Boolean, description: 'Include matching weekend and public holiday dates. Omit to preserve legacy behavior.' })
+  @ValidateIf((dto: SaveShiftSeriesDto) => dto.includeDaysOff !== undefined)
+  @IsBoolean()
+  includeDaysOff?: boolean;
 
   @ApiProperty({ type: Object, oneOf: shiftRuleSchemas })
   @IsDefined()

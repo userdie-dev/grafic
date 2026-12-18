@@ -4,6 +4,7 @@ import { isValid, parseISO } from 'date-fns';
 import { Between, EntityManager, In, IsNull, LessThanOrEqual, MoreThanOrEqual, Not, Repository } from 'typeorm';
 import { Shift, ShiftRecurrence, ShiftRule } from '../entities/shift.entity.js';
 import { User } from '../entities/user.entity.js';
+import { isDayOff } from './days-off.js';
 import { DATE_RE, MoveScheduleDto, SaveShiftSeriesDto, ShiftDto } from './shifts.dto.js';
 import { shiftTiming, validateShiftTiming } from './shift-timing.js';
 
@@ -29,10 +30,10 @@ function seriesFilter(userIds: string[], range?: DateRange) {
   };
 }
 
-function matches(rule: ShiftRule, offset: number, time: number) {
+function matches(rule: ShiftRule, offset: number, weekday: number) {
   if (rule.type === 'weekly') return offset % 7 === 0;
   if (rule.type === 'cycle') return offset % (rule.work + rule.off) < rule.work;
-  return rule.days.includes(new Date(time).getUTCDay());
+  return rule.days.includes(weekday);
 }
 
 function listed({ id, userId, date, start, end, note, timeZone }: Shift): ListedShift {
@@ -203,7 +204,7 @@ export class ShiftsService {
       await manager.createQueryBuilder().insert().into(Shift).values({
         userId, date: dto.date, throughDate: toDate, recordKey: dto.requestId,
         revision: (latest?.revision ?? 0) + 1,
-        recurrence: { rule: dto.rule.toRule(), exceptions: {}, ...(presetName && { presetName }) },
+        recurrence: { rule: dto.rule.toRule(), exceptions: {}, includeDaysOff: dto.includeDaysOff, ...(presetName && { presetName }) },
         start: dto.start, end: dto.end, note: dto.note ?? null, timeZone: dto.timing?.timeZone ?? null,
       }).orIgnore().execute();
     });
@@ -255,9 +256,11 @@ export class ShiftsService {
       const first = range ? Math.max(anchor, timestamp(range.from)) : anchor;
       const last = timestamp(range && range.to < throughDate ? range.to : throughDate);
       for (let time = first; time <= last; time += DAY_MS) {
-        if (!matches(recurrence.rule, (time - anchor) / DAY_MS, time)) continue;
+        const weekday = new Date(time).getUTCDay();
+        if (!matches(recurrence.rule, (time - anchor) / DAY_MS, weekday)) continue;
         const date = dateString(time);
         if (dates && !dates.has(date)) continue;
+        if (recurrence.includeDaysOff === false && isDayOff(date, weekday)) continue;
         const override = recurrence.exceptions[date];
         const shift = {
           ...listed(row), id: `series-${row.id}-${date}`, date,

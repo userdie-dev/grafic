@@ -5,6 +5,7 @@ const shiftFormDefaultsSchema = z.object({
   presetId: z.string().default("once"),
   start: z.string().default("09:00"),
   end: z.string().default("18:00"),
+  includeDaysOff: z.boolean().default(false),
   note: z.string().max(200).default(""),
 });
 export const shiftFormDefaults = shiftFormDefaultsSchema.parse({});
