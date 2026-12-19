@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build",
     "prebuild": "npm run sdk:generate",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
@@ -51,6 +53,7 @@
     "@capacitor/cli": "^8.5.3",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.3.3",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

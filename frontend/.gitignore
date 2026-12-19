@@ -45,3 +45,5 @@ playwright-report
 .env
 
 /src/shared/api/generated/
+/src-tauri/target/
+/src-tauri/gen/

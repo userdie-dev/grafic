@@ -78,6 +78,29 @@ npm --prefix frontend run sdk:generate
 
 ## Production
 
+### Десктопное приложение
+
+Для сборки Tauri 2 необходимы Rust и системные зависимости для целевой платформы
+из [документации Tauri](https://v2.tauri.app/start/prerequisites/). В Windows
+потребуются Microsoft C++ Build Tools и WebView2. Установите npm-зависимости
+backend и frontend, затем выполните:
+
+```bash
+cd frontend
+npm run desktop:dev   # запуск для разработки
+npm run desktop:build # production-сборка и установщики
+```
+
+Готовые пакеты находятся в `frontend/src-tauri/target/release/bundle/`.
+Десктопная версия использует отдельный API, как и веб-приложение: по умолчанию
+production API; для другого сервера задайте `VITE_API_URL` при сборке. Backend
+не входит в установщик. Сборка под конкретную ОС выполняется на этой ОС.
+
+GitHub Actions также собирает десктопные пакеты для Windows x64, Linux x64 и
+macOS ARM64 при обновлении `main` или ручном запуске workflow **Desktop build**.
+Установщики доступны в артефактах соответствующего запуска; автоматически в
+GitHub Releases они не публикуются. Сборки не подписаны.
+
 Backend собирается и запускается как обычное Node.js-приложение (`npm run build` + `npm start`),
 для production нужна PostgreSQL база и переменная `DATABASE_URL`. Подробности — в
 [backend/README.md](backend/README.md).
