@@ -11,13 +11,8 @@ test('connects a new installation to the same ID without registering again', asy
   await app.getByRole('link', { name: 'Настройки' }).click()
   const themeHeading = (await app.getByRole('heading', { name: 'Тема приложения' }).boundingBox())!
   const devicesHeading = (await app.getByRole('heading', { name: 'Устройства' }).boundingBox())!
-  if (app.viewportSize()!.width >= 768) {
-    expect(devicesHeading.x).toBeGreaterThan(themeHeading.x)
-    expect(devicesHeading.y).toBeCloseTo(themeHeading.y, 0)
-  } else {
-    expect(devicesHeading.x).toBeCloseTo(themeHeading.x, 0)
-    expect(devicesHeading.y).toBeGreaterThan(themeHeading.y)
-  }
+  expect(devicesHeading.x).toBeCloseTo(themeHeading.x, 0)
+  expect(devicesHeading.y).toBeGreaterThan(themeHeading.y)
 
   await app.getByRole('button', { name: 'Добавить ID на другое устройство' }).click()
   const dialog = app.getByRole('dialog')

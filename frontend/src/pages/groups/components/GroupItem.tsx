@@ -1,4 +1,3 @@
-import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import { BasicSurface } from "@/shared/components/Surface/Surface";
 import { Group } from "../store/types";
 import { Button, ColorSwatch, Typography } from "@heroui/react";
@@ -10,9 +9,8 @@ type GroupItemProps = {
 };
 
 export default function GroupItem({ group, onClick }: GroupItemProps) {
-  const { isMobile } = useMediaQuery();
   return (
-    <BasicSurface className={`h-full ${isMobile ? "" : "border border-border"}`}>
+    <BasicSurface className="h-full">
       <div className="flex h-full items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex items-center gap-2">

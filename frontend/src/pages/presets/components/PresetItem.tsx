@@ -1,4 +1,3 @@
-import { useMediaQuery } from "@/shared/lib/mediaQuery";
 import { BasicSurface } from "@/shared/components/Surface/Surface";
 import { Preset } from "../store/types";
 import { Button, Typography } from "@heroui/react";
@@ -26,9 +25,8 @@ function describe(preset: Preset) {
 }
 
 export default function PresetItem({ preset, onClick }: PresetItemProps) {
-  const { isMobile } = useMediaQuery();
   return (
-    <BasicSurface className={`h-full ${isMobile ? "" : "border border-border"}`}>
+    <BasicSurface className="h-full">
       <div className="flex h-full items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">
           <Typography className="wrap-anywhere" weight="semibold">{preset.label}</Typography>
