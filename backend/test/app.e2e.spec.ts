@@ -210,14 +210,14 @@ describe('API', () => {
     it.each([false, true])('respects includeDaysOff=%s without shifting the cycle', async (includeDaysOff) => {
       const owner = await register();
       await http().put('/me/shifts/series').set(auth(owner.token)).send({
-        requestId: randomUUID(), date: '2030-05-09', start: '09:00', end: '18:00',
+        requestId: randomUUID(), date: '2026-03-08', start: '09:00', end: '18:00',
         rule: { type: 'cycle', work: 3, off: 1 }, includeDaysOff,
       }).expect(204);
 
-      const { body } = await http().get('/me/shifts?from=2030-05-09&to=2030-05-13').set(auth(owner.token)).expect(200);
+      const { body } = await http().get('/me/shifts?from=2026-03-08&to=2026-03-12').set(auth(owner.token)).expect(200);
       expect(body.map(({ date }: Shift) => date)).toEqual(includeDaysOff
-        ? ['2030-05-09', '2030-05-10', '2030-05-11', '2030-05-13']
-        : ['2030-05-10', '2030-05-13']);
+        ? ['2026-03-08', '2026-03-09', '2026-03-10', '2026-03-12']
+        : ['2026-03-10', '2026-03-12']);
     });
 
     it('keeps the latest value for overlapping shifts and does not reveal older series on delete', async () => {

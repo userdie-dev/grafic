@@ -38,6 +38,18 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // Keep the holiday and timezone data below Workbox's per-file precache limit.
+            { name: "holidays", test: /[\\/]node_modules[\\/](?:date-holidays(?:-parser)?|moment(?:-timezone)?)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

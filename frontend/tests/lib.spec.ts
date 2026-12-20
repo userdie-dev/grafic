@@ -117,14 +117,20 @@ describe('commonFreeWindows', () => {
 describe('holidays', () => {
   it('knows the fixed public holidays', () => {
     expect(holidayName('2030-01-01')).toBe('Новый год')
+    expect(holidayName('2030-01-06')).toBe('Новогодние каникулы')
     expect(holidayName('2030-01-07')).toBe('Рождество Христово')
     expect(holidayName('2030-02-23')).toBe('День защитника Отечества')
     expect(holidayName('2030-03-08')).toBe('Международный женский день')
-    expect(holidayName('2030-05-01')).toBe('Праздник Весны и Труда')
+    expect(holidayName('2030-05-01')).toBe('День весны и труда')
     expect(holidayName('2030-05-09')).toBe('День Победы')
     expect(holidayName('2030-06-12')).toBe('День России')
     expect(holidayName('2030-11-04')).toBe('День народного единства')
     expect(holidayName('2030-01-09')).toBeUndefined()
+  })
+
+  it('recognizes the observed holiday only in the years it applies', () => {
+    expect(holidayName('2026-03-09')).toBe('Международный женский день')
+    expect(holidayName('2030-03-09')).toBeUndefined()
   })
 
   it('resolves the holiday on the local calendar day of an instant', () => {

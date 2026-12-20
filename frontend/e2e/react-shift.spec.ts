@@ -120,7 +120,7 @@ test("сохраняет пресет с рабочими выходными и 
 });
 
 test("не сохраняет смену в праздник без разрешения", async ({ app, api }) => {
-  await app.getByTitle("Международный женский день").click();
+  await app.getByTitle("Международный женский день").filter({ hasText: /^9$/ }).click();
   await app.getByRole("button", { name: "Закрыть диаграмму смен" }).click();
   await app.getByRole("button", { name: "Добавить смену" }).click();
   const checkbox = app.locator('[data-slot="checkbox-control"]');
@@ -134,7 +134,7 @@ test("не сохраняет смену в праздник без разреш
   await app.getByText("Работать в выходные и праздники", { exact: true }).click();
   await expect(save).toBeEnabled();
   await save.click();
-  await expect.poll(() => api.shiftsOf(api.users[0]!.id)[0]?.date).toBe("2026-03-08");
+  await expect.poll(() => api.shiftsOf(api.users[0]!.id)[0]?.date).toBe("2026-03-09");
 });
 
 test("открывает диаграмму выбранного дня и отмечает праздник", async ({ app }) => {
@@ -171,7 +171,7 @@ test("открывает диаграмму выбранного дня и от�
   await app.locator(".calendar__cell[data-today=true]").click();
   await app.getByRole("button", { name: "Следующий день" }).click();
   await app.keyboard.press("Escape");
-  await expect(app.getByTitle("Международный женский день")).toBeVisible();
+  await expect(app.getByTitle("Международный женский день")).toHaveCount(2);
   await app.getByRole("button", { name: "Добавить смену" }).click();
   await expect(app.getByRole("heading", { name: "Добавить смену — 11.03.2026" })).toBeVisible();
 });
@@ -205,9 +205,9 @@ test("учитывает настройки общих свободных дне
 
 
 test("отмечает праздник цветом даты и разделяет ячейки", async ({ app }) => {
-  const holiday = app.getByTitle("Международный женский день");
+  const holiday = app.getByTitle("Международный женский день").filter({ hasText: /^8$/ });
   const cell = holiday.locator("..");
-  const ordinaryCell = app.locator(".calendar__cell").filter({ hasText: /^9$/ }).first();
+  const ordinaryCell = app.locator(".calendar__cell").filter({ hasText: /^11$/ }).first();
   await expect(holiday).toHaveCSS("color", "rgb(232, 123, 136)");
   const holidayBackground = await cell.evaluate((element) => getComputedStyle(element).backgroundColor);
   const ordinaryBackground = await ordinaryCell.evaluate((element) => getComputedStyle(element).backgroundColor);

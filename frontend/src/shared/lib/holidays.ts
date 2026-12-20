@@ -1,27 +1,13 @@
-/**
- * Non-working public holidays of Russia. Everything is keyed by the *local* calendar
- * day, so the device timezone decides which date a holiday falls on (for example,
- * a UTC instant late on 31 December is already 1 January in UTC+3).
- */
-const HOLIDAYS: Record<string, string> = {
-  '01-01': 'Новый год',
-  '01-02': 'Новогодние каникулы',
-  '01-03': 'Новогодние каникулы',
-  '01-04': 'Новогодние каникулы',
-  '01-05': 'Новогодние каникулы',
-  '01-06': 'Новогодние каникулы',
-  '01-07': 'Рождество Христово',
-  '01-08': 'Новогодние каникулы',
-  '02-23': 'День защитника Отечества',
-  '03-08': 'Международный женский день',
-  '05-01': 'Праздник Весны и Труда',
-  '05-09': 'День Победы',
-  '06-12': 'День России',
-  '11-04': 'День народного единства',
-}
+import Holidays from 'date-holidays'
+
+const holidays = new Holidays('RU', { types: ['public'], timezone: 'UTC' })
 
 /** Name of the holiday on an ISO date (`yyyy-MM-dd`), if any. */
-export const holidayName = (date: string): string | undefined => HOLIDAYS[date.slice(5)]
+export function holidayName(date: string): string | undefined {
+  // The caller already chose the calendar day; use UTC to keep it independent of the device.
+  const matches = holidays.isHoliday(new Date(`${date}T00:00:00Z`))
+  return matches ? matches[0]?.name : undefined
+}
 
 /** The device's IANA timezone; `UTC` when the runtime cannot report one. */
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
