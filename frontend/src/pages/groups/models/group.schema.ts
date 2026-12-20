@@ -19,4 +19,8 @@ export const groupSchema = z.object({
 
 export const groupFormDefaults = groupSchema.pick({ title: true, color: true }).parse({});
 
+export const groupFormSchema = groupSchema.pick({ title: true, color: true }).extend({
+  users: z.array(z.string()).default([]),
+});
+
 export type GroupSchemaValues = z.infer<typeof groupSchema>;

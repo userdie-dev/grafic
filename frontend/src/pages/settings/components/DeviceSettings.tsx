@@ -1,11 +1,11 @@
-import { Button, Drawer, Form, Input, Label, Spinner, TextField, Typography } from "@heroui/react";
+import { Drawer } from "@heroui/react";
 import { useClipboard } from "@reactuses/core";
-import { ChevronRight, Clock, Copy, RefreshCw, Smartphone } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronRight, Smartphone } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useDeviceLinkCode } from "@/shared/api/queries";
 import AdaptiveDrawerContent from "@/shared/components/Drawer/AdaptiveDrawerContent";
-import { BasicSurface } from "@/shared/components/Surface/Surface";
 import { useMediaQuery } from "@/shared/lib/mediaQuery";
+import DeviceLinkForm from "./DeviceLinkForm";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 
 const title = "Добавить ID на другое устройство";
@@ -29,6 +29,21 @@ export default function DeviceSettings() {
     setExpired(false);
     setCopyStatus("idle");
     mutate();
+  }
+
+  function regenerate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isPending) generate();
+  }
+
+  async function copyCode() {
+    if (!formattedCode) return;
+    try {
+      await copy(formattedCode);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("error");
+    }
   }
 
   return (
@@ -60,74 +75,15 @@ export default function DeviceSettings() {
                 <Drawer.CloseTrigger aria-label="Закрыть" className="panel-drawer-close" />
               </Drawer.Header>
               <Drawer.Body className="panel-drawer-body">
-                <Form
-                  className="flex flex-col gap-4"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (!isPending) generate();
-                  }}
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-soft-foreground">
-                      <Smartphone aria-hidden="true" size={20} />
-                    </div>
-                    <Typography type="body-sm" color="muted">
-                      На новом устройстве выберите «Войти по коду» и введите этот код.
-                    </Typography>
-                  </div>
-                  {(isPending || isError || expired) && (
-                    <BasicSurface className="border border-border">
-                      {isPending && (
-                        <Typography type="body-sm" role="status" className="flex items-center gap-3">
-                          <Spinner aria-hidden="true" size="sm" />
-                          Получаем код…
-                        </Typography>
-                      )}
-                      {isError && (
-                        <Typography type="body-sm" role="alert" className="text-danger">
-                          Не удалось получить код. Попробуйте ещё раз.
-                        </Typography>
-                      )}
-                      {expired && <Typography type="body-sm" role="status">Срок действия кода истёк.</Typography>}
-                    </BasicSurface>
-                  )}
-                  {formattedCode && !expired && (
-                    <BasicSurface className="flex flex-col gap-4 border border-border">
-                      <TextField isReadOnly value={formattedCode} className="flex flex-col gap-2">
-                        <Label className="font-semibold">Код подключения</Label>
-                        <Input className="min-h-13 w-full bg-surface-secondary text-center font-mono text-[clamp(0.875rem,4vw,1.125rem)] font-bold tracking-wide select-all" />
-                      </TextField>
-                      <Button type="button" className="min-h-11 w-full" onPress={async () => {
-                        try {
-                          await copy(formattedCode);
-                          setCopyStatus("copied");
-                        } catch {
-                          setCopyStatus("error");
-                        }
-                      }}>
-                        <Copy aria-hidden="true" />
-                        Скопировать код
-                      </Button>
-                      {copyStatus !== "idle" && (
-                        <Typography type="body-sm" role="status" className={copyStatus === "error" ? "text-danger" : "text-success"}>
-                          {copyStatus === "copied" ? "Код скопирован" : "Не удалось скопировать код"}
-                        </Typography>
-                      )}
-                      <div className="flex items-start gap-2 border-t border-separator pt-3">
-                        <Clock aria-hidden="true" size={16} className="mt-1 shrink-0 text-muted" />
-                        <Typography type="body-sm" color="muted">
-                          Код действует 10 минут и только один раз. Используйте его только на своём устройстве.
-                        </Typography>
-                      </div>
-                    </BasicSurface>
-                  )}
-                  {!isPending && (
-                    <Button type="submit" variant={isError || expired ? "primary" : "ghost"} className="min-h-11">
-                      <RefreshCw aria-hidden="true" />
-                      {isError ? "Повторить" : "Получить новый код"}
-                    </Button>
-                  )}
-                </Form>
+                <DeviceLinkForm
+                  formattedCode={formattedCode}
+                  expired={expired}
+                  isError={isError}
+                  isPending={isPending}
+                  copyStatus={copyStatus}
+                  onCopy={copyCode}
+                  onSubmit={regenerate}
+                />
               </Drawer.Body>
             </Drawer.Dialog>
           </AdaptiveDrawerContent>

@@ -11,74 +11,25 @@ import {
   FieldError,
   parseColor,
 } from "@heroui/react";
-import { useEffect, type Dispatch, type SetStateAction } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { colors, groupSchema } from "../models/group.schema";
-import { useGetFriends } from "@/pages/schedule/store/friends.hooks";
-import { useGroupsActions } from "../store/groups.hooks";
-import type { Group } from "../store/types";
+import type { ComponentProps } from "react";
+import { Controller, type UseFormReturn } from "react-hook-form";
+import type { z } from "zod";
+import { colors, type groupFormSchema } from "../models/group.schema";
+import type { Friend } from "@/pages/schedule/store/types";
 import { DeleteButton } from "@/shared/components/DeleteButton/DeleteButton";
 
-const groupFormSchema = groupSchema.pick({ title: true, color: true }).extend({
-  users: z.array(z.string()).default([]),
-});
-const groupFormDefaults = groupFormSchema.parse({});
-type GroupFormValues = z.output<typeof groupFormSchema>;
-
 type GroupFormProps = {
-  id: Group["id"] | null;
-  isOpen: boolean;
-  onOpenChange: Dispatch<SetStateAction<boolean>>;
+  form: Pick<UseFormReturn<z.input<typeof groupFormSchema>, unknown, z.output<typeof groupFormSchema>>, "control" | "formState">;
+  friends: Friend[];
+  onDelete?: () => void;
+  onSubmit: NonNullable<ComponentProps<typeof Form>["onSubmit"]>;
 };
 
-export default function GroupForm({
-  id,
-  isOpen,
-  onOpenChange,
-}: GroupFormProps) {
-  const friends = useGetFriends();
-  const {
-    control,
-    handleSubmit,
-    reset,
-    formState: { errors, isDirty },
-  } = useForm<z.input<typeof groupFormSchema>, unknown, GroupFormValues>({
-    resolver: zodResolver(groupFormSchema),
-    defaultValues: groupFormDefaults,
-  });
-
-  const { addGroup, getGroupById, editGroup, deleteGroup } = useGroupsActions();
-
-  useEffect(() => {
-    if (isOpen) {
-      const group = id ? getGroupById(id) : null;
-      reset({
-        title: group?.title ?? groupFormDefaults.title,
-        color: group?.color ?? groupFormDefaults.color,
-        users: group?.users ?? groupFormDefaults.users,
-      });
-    }
-  }, [id, isOpen, getGroupById, reset]);
-
-  function onSubmit(values: GroupFormValues) {
-    if (id) {
-      editGroup({ ...getGroupById(id), ...values });
-    } else {
-      addGroup(values);
-    }
-
-    handleChange();
-  }
-
-  function handleChange() {
-    reset();
-    onOpenChange(false);
-  }
+export default function GroupForm({ form, friends, onSubmit, onDelete }: GroupFormProps) {
+  const { control, formState: { errors, isDirty } } = form;
 
   return (
-    <Form validationBehavior="aria" onSubmit={handleSubmit(onSubmit)}>
+    <Form validationBehavior="aria" onSubmit={onSubmit}>
       <Drawer.Body>
         <div className="flex flex-col gap-4 mt-2">
           <Controller
@@ -191,14 +142,7 @@ export default function GroupForm({
       </Drawer.Body>
 
       <Drawer.Footer>
-        {id && (
-          <DeleteButton
-            onPress={() => {
-              deleteGroup(id);
-              handleChange();
-            }}
-          />
-        )}
+        {onDelete && <DeleteButton onPress={onDelete} />}
 
         <Button slot="close" type="button" variant="secondary">
           Отмена

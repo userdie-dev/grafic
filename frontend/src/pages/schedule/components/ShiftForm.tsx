@@ -1,59 +1,40 @@
 import { Button, Checkbox, Drawer, FieldError, Form, Label, ListBox, Select, TextArea, TextField, TimeField, Typography } from "@heroui/react";
-import { zodResolver } from "@hookform/resolvers/zod";
+import type { ComponentProps } from "react";
+import { Controller, type UseFormReturn } from "react-hook-form";
+import type { z } from "zod";
 import { parseTime } from "@internationalized/date";
-import { isWeekend, parseISO } from "date-fns";
-import { useRef } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
-import { BUILTIN_PRESETS } from "@/shared/lib/presets";
-import { holidayName } from "@/shared/lib/holidays";
-import { useGetPresets } from "../../presets/store/presets.hooks";
-import { useSaveMyShifts } from "@/shared/api/queries";
-import { shiftFormDefaults, shiftFormSchema } from "../models/shift.schema";
+import type { Preset } from "@/shared/lib/presets";
+import type { shiftFormSchema } from "../models/shift.schema";
 
-type ShiftFormValues = z.output<typeof shiftFormSchema>;
+type ShiftFormProps = {
+  form: Pick<UseFormReturn<z.input<typeof shiftFormSchema>, unknown, z.output<typeof shiftFormSchema>>, "control" | "formState">;
+  mode: z.input<typeof shiftFormSchema>["mode"];
+  preset: Preset;
+  presets: Preset[];
+  blockedMessage?: string;
+  isPending: boolean;
+  isError: boolean;
+  onClose: () => void;
+  onSelectPreset: (value: string | number | null) => void;
+  onSubmit: NonNullable<ComponentProps<typeof Form>["onSubmit"]>;
+};
 
-export default function ShiftForm({ date, onClose, onSavingChange }: { date: string; onClose: () => void; onSavingChange: (saving: boolean) => void }) {
-  const presets = [...BUILTIN_PRESETS, ...useGetPresets()];
-  const save = useSaveMyShifts();
-  const seriesRequest = useRef<{ payload: string; id: string } | null>(null);
-  const { control, handleSubmit, setValue, watch, formState: { errors } } = useForm<z.input<typeof shiftFormSchema>, unknown, ShiftFormValues>({
-    resolver: zodResolver(shiftFormSchema),
-    defaultValues: shiftFormDefaults,
-  });
-  const mode = watch("mode");
-  const preset = presets.find((item) => item.id === watch("presetId")) ?? presets[0]!;
-  const rule = mode === "preset" ? preset.rule : { type: "once" } as const;
-  const weekend = isWeekend(parseISO(date));
-  const onlyDaysOff =
-    (rule.type === "once" && (weekend || Boolean(holidayName(date)))) ||
-    (rule.type === "weekly" && weekend) ||
-    (rule.type === "weekdays" && rule.days.every((day) => day === 0 || day === 6));
-  const blocked = onlyDaysOff && !watch("includeDaysOff");
-
-  async function submit(values: ShiftFormValues) {
-    if (onlyDaysOff && !values.includeDaysOff) return;
-    const shift = { date, start: values.start, end: values.end, note: values.note || undefined };
-    onSavingChange(true);
-    try {
-      if (rule.type === "once") {
-        await save.mutateAsync([shift]);
-      } else {
-        const series = { ...shift, rule, presetName: preset.label, includeDaysOff: values.includeDaysOff };
-        const payload = JSON.stringify(series);
-        if (seriesRequest.current?.payload !== payload) {
-          seriesRequest.current = { payload, id: crypto.randomUUID() };
-        }
-        await save.mutateAsync({ ...series, requestId: seriesRequest.current.id });
-      }
-      onClose();
-    } catch { /* The error is shown below. */ } finally {
-      onSavingChange(false);
-    }
-  }
+export default function ShiftForm({
+  form,
+  mode,
+  preset,
+  presets,
+  blockedMessage,
+  isPending,
+  isError,
+  onClose,
+  onSelectPreset,
+  onSubmit,
+}: ShiftFormProps) {
+  const { control, formState: { errors } } = form;
 
   return (
-    <Form validationBehavior="aria" onSubmit={handleSubmit(submit)}>
+    <Form validationBehavior="aria" onSubmit={onSubmit}>
       <Drawer.Body className="flex flex-col gap-4 py-4">
         <Controller name="mode" control={control} render={({ field }) => (
           <Select value={field.value} onChange={field.onChange} variant="secondary">
@@ -68,8 +49,7 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
         {mode === "preset" && <Controller name="presetId" control={control} render={({ field }) => (
           <Select value={preset.id} onChange={(value) => {
             field.onChange(value);
-            const next = presets.find((item) => item.id === value);
-            if (next) { setValue("start", next.day[0]); setValue("end", next.day[1]); }
+            onSelectPreset(value);
           }} variant="secondary">
             <Label>Пресет</Label>
             <Select.Trigger onBlur={field.onBlur} ref={field.ref}><Select.Value /><Select.Indicator /></Select.Trigger>
@@ -102,9 +82,9 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
             </Checkbox.Content>
           </Checkbox>
         )} />
-        {blocked && (
+        {blockedMessage && (
           <Typography type="body-sm" color="muted">
-            {rule.type === "once" ? "Выбранная дата — выходной или праздник." : "В этом графике смены выпадают только на выходные."}
+            {blockedMessage}
           </Typography>
         )}
         <Controller name="note" control={control} render={({ field }) => (
@@ -114,13 +94,12 @@ export default function ShiftForm({ date, onClose, onSavingChange }: { date: str
             <FieldError>{errors.note?.message}</FieldError>
           </TextField>
         )} />
-        {save.isError && <p role="alert">Не удалось сохранить смены. Попробуйте ещё раз.</p>}
+        {isError && <p role="alert">Не удалось сохранить смены. Попробуйте ещё раз.</p>}
       </Drawer.Body>
       <Drawer.Footer>
-        <Button type="button" variant="secondary" onPress={onClose} isDisabled={save.isPending}>Отмена</Button>
-        <Button type="submit" isDisabled={save.isPending || blocked}>{save.isPending ? "Сохранение…" : "Сохранить"}</Button>
+        <Button type="button" variant="secondary" onPress={onClose} isDisabled={isPending}>Отмена</Button>
+        <Button type="submit" isDisabled={isPending || Boolean(blockedMessage)}>{isPending ? "Сохранение…" : "Сохранить"}</Button>
       </Drawer.Footer>
     </Form>
   );
 }
-

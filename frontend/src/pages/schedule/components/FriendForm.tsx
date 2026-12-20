@@ -1,4 +1,4 @@
-﻿import {
+import {
   Button,
   ColorSwatchPicker,
   FieldError,
@@ -9,45 +9,33 @@
   TextField,
   parseColor,
 } from "@heroui/react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
-import { type z } from "zod";
+import type { ComponentProps } from "react";
+import { Controller, type UseFormReturn } from "react-hook-form";
+import type { z } from "zod";
 import { colors } from "../../groups/models/group.schema";
-import {
-  friendFormDefaults,
-  friendFormSchema,
-  type FriendFormValues,
-} from "../models/friend.schema";
+import { friendFormDefaults, type friendFormSchema, type FriendFormValues } from "../models/friend.schema";
 import type { Friend } from "../store/types";
 import { platformColors, platformLabels, SocialIcon } from "../models/social-platform";
 import { DeleteButton } from "@/shared/components/DeleteButton/DeleteButton";
 
 type FriendFormProps = {
+  form: Pick<UseFormReturn<z.input<typeof friendFormSchema>, unknown, FriendFormValues>, "control" | "formState">;
   friend?: Friend;
   onClose: () => void;
-  onSave: (values: FriendFormValues) => void;
   onDelete?: () => void;
   isDeleting?: boolean;
+  onSubmit: NonNullable<ComponentProps<typeof Form>["onSubmit"]>;
 };
 
 export default function FriendForm({
+  form,
   friend,
   onClose,
-  onSave,
+  onSubmit,
   onDelete,
   isDeleting,
 }: FriendFormProps) {
-  const {
-    control,
-    handleSubmit,
-    formState: { errors, isDirty },
-  } = useForm<z.input<typeof friendFormSchema>, unknown, FriendFormValues>({
-    resolver: zodResolver(friendFormSchema),
-    defaultValues: {
-      name: friend?.name ?? friendFormDefaults.name,
-      color: friend?.color ?? friendFormDefaults.color,
-    },
-  });
+  const { control, formState: { errors, isDirty } } = form;
   const availableColors: readonly string[] =
     friend &&
     !colors.includes(friend.color.toUpperCase() as (typeof colors)[number])
@@ -56,7 +44,7 @@ export default function FriendForm({
   const socialLinks = friend?.socialLinks ?? [];
 
   return (
-    <Form validationBehavior="aria" onSubmit={handleSubmit(onSave)}>
+    <Form validationBehavior="aria" onSubmit={onSubmit}>
       <Modal.Body className="flex flex-col gap-6 py-4">
         <Controller
           name="name"

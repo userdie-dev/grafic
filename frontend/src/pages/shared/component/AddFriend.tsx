@@ -1,19 +1,18 @@
 import { useState } from "react";
 import {
   Button,
-  Form,
-  InputOTP,
   Modal,
   Typography,
   toast,
 } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { UserPlus } from "lucide-react";
 import { z } from "zod";
 import { BasicSurface } from "@/shared/components/Surface/Surface";
 import { useSubscribeToFriend } from "@/shared/api/queries";
 import FriendModal from "@/pages/schedule/components/FriendModal";
+import FriendCodeForm from "./FriendCodeForm";
 import {
   type FriendFormValues,
 } from "@/pages/schedule/models/friend.schema";
@@ -72,6 +71,12 @@ export default function AddFriend() {
     toast.success("Друг добавлен");
   }
 
+  function handleCodeChange(code: string) {
+    codeForm.clearErrors("code");
+    subscribe.reset();
+    if (code.length === 6) void codeForm.handleSubmit(checkCode)();
+  }
+
   return (
     <BasicSurface>
       <div className="flex flex-col gap-4">
@@ -95,67 +100,15 @@ export default function AddFriend() {
                   {ownerId ? "Добавить друга" : "Введите код друга"}
                 </Modal.Heading>
               </Modal.Header>
-              <Form
-                  validationBehavior="aria"
-                  onSubmit={codeForm.handleSubmit(checkCode)}
-                >
-                  <Modal.Body className="pt-4 pb-2">
-                    <Controller
-                      name="code"
-                      control={codeForm.control}
-                      render={({ field }) => (
-                        <div className="flex flex-col gap-4 pt-2">
-                          <InputOTP
-                            aria-label="Код друга"
-                            inputMode="text"
-                            maxLength={6}
-                            value={field.value}
-                            onChange={(value) => {
-                              const next = value.toUpperCase();
-                              field.onChange(next);
-                              codeForm.clearErrors("code");
-                              subscribe.reset();
-                              if (next.length === 6)
-                                void codeForm.handleSubmit(checkCode)();
-                            }}
-                            onBlur={field.onBlur}
-                            variant="secondary"
-                            isDisabled={checking}
-                            isInvalid={Boolean(codeForm.formState.errors.code) || subscribe.isError}
-                          >
-                            <InputOTP.Group className="mx-auto w-full max-w-96 justify-center">
-                              {Array.from({ length: 6 }, (_, index) => (
-                                <InputOTP.Slot key={index} index={index} className="!aspect-square !h-auto !w-full" />
-                              ))}
-                            </InputOTP.Group>
-                          </InputOTP>
-                          {codeForm.formState.errors.code && (
-                            <p role="alert">
-                              {codeForm.formState.errors.code.message}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    />
-                  </Modal.Body>
-                  <Modal.Footer className="pt-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      isDisabled={checking}
-                      onPress={close}
-                    >
-                      Отмена
-                    </Button>
-                    {checking && <span role="status">Проверка...</span>}
-                    {(codeForm.formState.errors.code || subscribe.isError) && (
-                      <Button type="submit" isDisabled={checking}>
-                        Повторить
-                      </Button>
-                    )}
-                  </Modal.Footer>
-                </Form>
-
+              <FriendCodeForm
+                control={codeForm.control}
+                checking={checking}
+                error={codeForm.formState.errors.code?.message}
+                isError={subscribe.isError}
+                onCodeChange={handleCodeChange}
+                onClose={close}
+                onSubmit={codeForm.handleSubmit(checkCode)}
+              />
             </Modal.Dialog>
           </Modal.Container>
         </Modal.Backdrop>

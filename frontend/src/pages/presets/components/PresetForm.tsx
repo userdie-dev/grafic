@@ -10,92 +10,25 @@ import {
   ListBox,
   TimeField,
 } from "@heroui/react";
+import type { ComponentProps } from "react";
+import { Controller, type UseFormReturn } from "react-hook-form";
+import type { z } from "zod";
 import { parseTime } from "@internationalized/date";
-import { useEffect, type Dispatch, type SetStateAction } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { type z } from "zod";
-import { presetFormDefaults, presetFormSchema, weekdays } from "../models/preset.schema";
-import { usePresetsActions } from "../store/presets.hooks";
-import type { Preset } from "../store/types";
+import { weekdays, type presetFormSchema } from "../models/preset.schema";
 import { DeleteButton } from "@/shared/components/DeleteButton/DeleteButton";
 
-type PresetFormValues = z.output<typeof presetFormSchema>;
-
 type PresetFormProps = {
-  id: Preset["id"] | null;
-  isOpen: boolean;
-  onOpenChange: Dispatch<SetStateAction<boolean>>;
+  form: Pick<UseFormReturn<z.input<typeof presetFormSchema>, unknown, z.output<typeof presetFormSchema>>, "control" | "formState" | "register">;
+  ruleType: z.input<typeof presetFormSchema>["ruleType"];
+  onDelete?: () => void;
+  onSubmit: NonNullable<ComponentProps<typeof Form>["onSubmit"]>;
 };
 
-export default function PresetForm({ id, isOpen, onOpenChange }: PresetFormProps) {
-  const {
-    control,
-    register,
-    handleSubmit,
-    reset,
-    watch,
-    formState: { errors, isDirty },
-  } = useForm<z.input<typeof presetFormSchema>, unknown, PresetFormValues>({
-    resolver: zodResolver(presetFormSchema),
-    defaultValues: presetFormDefaults,
-  });
-
-  const { addPreset, getPresetById, editPreset, deletePreset } = usePresetsActions();
-  const ruleType = watch("ruleType");
-
-  useEffect(() => {
-    if (isOpen) {
-      const preset = id ? getPresetById(id) : null;
-      reset(preset ? {
-        label: preset.label,
-        hint: preset.hint,
-        ruleType: preset.rule.type,
-        cycleWork: preset.rule.type === "cycle" ? preset.rule.work : presetFormDefaults.cycleWork,
-        cycleOff: preset.rule.type === "cycle" ? preset.rule.off : presetFormDefaults.cycleOff,
-        weekdays: preset.rule.type === "weekdays" ? preset.rule.days : presetFormDefaults.weekdays,
-        dayStart: preset.day[0],
-        dayEnd: preset.day[1],
-      } : presetFormDefaults);
-    }
-  }, [id, isOpen, getPresetById, reset]);
-
-  function onSubmit(values: PresetFormValues) {
-    let rule: Preset["rule"];
-
-    if (values.ruleType === "cycle") {
-      rule = { type: "cycle", work: values.cycleWork, off: values.cycleOff };
-    } else if (values.ruleType === "weekdays") {
-      rule = { type: "weekdays", days: values.weekdays };
-    } else {
-      rule = { type: values.ruleType };
-    }
-
-    const day: Preset["day"] = [values.dayStart, values.dayEnd];
-    const data = {
-      label: values.label,
-      hint: values.hint,
-      rule,
-      day,
-      night: id ? getPresetById(id).night : day,
-    };
-
-    if (id) {
-      editPreset({ ...getPresetById(id), ...data });
-    } else {
-      addPreset(data);
-    }
-
-    handleChange();
-  }
-
-  function handleChange() {
-    reset();
-    onOpenChange(false);
-  }
+export default function PresetForm({ form, ruleType, onSubmit, onDelete }: PresetFormProps) {
+  const { control, register, formState: { errors, isDirty } } = form;
 
   return (
-    <Form validationBehavior="aria" onSubmit={handleSubmit(onSubmit)}>
+    <Form validationBehavior="aria" onSubmit={onSubmit}>
       <Drawer.Body>
         <div className="flex flex-col gap-4 mt-2">
           <Controller
@@ -249,14 +182,7 @@ export default function PresetForm({ id, isOpen, onOpenChange }: PresetFormProps
       </Drawer.Body>
 
       <Drawer.Footer>
-        {id && (
-          <DeleteButton
-            onPress={() => {
-              deletePreset(id);
-              handleChange();
-            }}
-          />
-        )}
+        {onDelete && <DeleteButton onPress={onDelete} />}
 
         <Button slot="close" type="button" variant="secondary">
           Отмена
