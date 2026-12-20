@@ -22,6 +22,24 @@ export default function WelcomeScreen() {
   const linkStatus = axios.isAxiosError(link.error) ? link.error.response?.status : undefined;
   const invalidLinkCode = linkStatus === 404 || linkStatus === 400;
 
+  function handleCodeChange(value: string) {
+    if (link.isPending) return;
+
+    const code = value.replace(/[\s-]/g, "").toUpperCase();
+    const formattedCode = code.match(/.{1,4}/g)?.join("-") ?? "";
+    if (formattedCode === codeForm.getValues("code")) return;
+
+    codeForm.setValue("code", formattedCode);
+    codeForm.clearErrors("code");
+    if (link.isError) link.reset();
+
+    if (code.length >= 16) {
+      void codeForm.handleSubmit(({ code }) => {
+        link.mutate(code, { onSuccess: setDevice });
+      })();
+    }
+  }
+
   return (
     <main className="h-full overflow-y-auto">
       <div className="flex min-h-full items-center justify-center px-4 py-8">
@@ -42,15 +60,12 @@ export default function WelcomeScreen() {
             <Form
               className="mx-auto flex w-full max-w-72 flex-col gap-3 text-center"
               validationBehavior="aria"
-              onSubmit={codeForm.handleSubmit(({ code }) => {
-                if (link.isPending) return;
-                link.mutate(code, { onSuccess: setDevice });
-              })}
+              onSubmit={(event) => event.preventDefault()}
             >
               <Controller
                 name="code"
                 control={codeForm.control}
-                render={({ field: { ref, onChange, ...field }, fieldState }) => {
+                render={({ field: { ref, ...field }, fieldState }) => {
                   const message = fieldState.error?.message ??
                     (invalidLinkCode ? "Код неверный, просрочен или уже использован." : undefined);
 
@@ -59,11 +74,8 @@ export default function WelcomeScreen() {
                       {...field}
                       className="flex flex-col gap-1.5"
                       isInvalid={Boolean(message)}
-                      isDisabled={link.isPending}
-                      onChange={(value) => {
-                        onChange(value);
-                        if (link.isError) link.reset();
-                      }}
+                      isReadOnly={link.isPending}
+                      onChange={handleCodeChange}
                     >
                       <Label>Код подключения</Label>
                       <Input
@@ -86,9 +98,11 @@ export default function WelcomeScreen() {
                     : "Не удалось подключить устройство. Попробуйте ещё раз."}
                 </Typography>
               )}
-              <Button type="submit" size="lg" className="w-full" isDisabled={link.isPending}>
-                {link.isPending ? "Подключение…" : "Подключить устройство"}
-              </Button>
+              {link.isPending && (
+                <Typography type="body-sm" align="center" role="status">
+                  Подключение…
+                </Typography>
+              )}
               <Button
                 type="button"
                 variant="ghost"
