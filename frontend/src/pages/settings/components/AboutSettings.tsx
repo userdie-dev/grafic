@@ -3,34 +3,31 @@ import AdaptiveDrawerContent from "@/shared/components/Drawer/AdaptiveDrawerCont
 import InstallButton from "@/shared/components/InstallButton/InstallButton";
 import { Button, Drawer, Typography } from "@heroui/react";
 import { ChevronRight, CircleHelp, Info } from "lucide-react";
-import calendar from "@/shared/assets/onboarding/calendar.svg";
-import shift from "@/shared/assets/onboarding/shift.svg";
-import share from "@/shared/assets/onboarding/share.svg";
-import friends from "@/shared/assets/onboarding/friends.svg";
+import GuideIllustration from "./GuideIllustration";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 
 const slides = [
   {
-    image: calendar,
+    illustration: "calendar",
     title: "Ваш график",
-    text: "Нажмите на день в календаре, чтобы добавить или изменить смену. Дни со сменами подсвечиваются.",
+    text: "Цветные точки отмечают смены. Нажмите на день, чтобы посмотреть расписание, или выберите дату и нажмите «Добавить смену».",
   },
   {
-    image: shift,
+    illustration: "shift",
     title: "Выберите смену",
-    text: "Возьмите готовый шаблон — день или ночь — или задайте своё время. Шаблоны можно создавать самим.",
+    text: "В поле «Тип графика» выберите «Один день» для разовой смены или «Пресет» для повторяющегося графика, затем укажите время начала и конца.",
   },
   {
-    image: share,
+    illustration: "share",
     title: "Поделитесь кодом",
-    text: "На вкладке «Поделиться» лежит ваш код. Отправьте его другу, чтобы он видел ваш график.",
+    text: "На вкладке «Поделиться» нажмите на код, чтобы скопировать его. Отправьте код другу, чтобы он мог добавить ваш график.",
   },
   {
-    image: friends,
+    illustration: "friends",
     title: "Добавьте друзей",
-    text: "Введите код друга и имя — его смены появятся в вашем календаре, а общие выходные подсветятся зелёным.",
+    text: "На вкладке «Поделиться» нажмите «Добавить», введите код друга из шести символов и укажите имя. Его смены появятся в вашем календаре.",
   },
-];
+] as const;
 
 export default function AboutSettings() {
   const [guideOpen, setGuideOpen] = useState(false);
@@ -73,7 +70,7 @@ export default function AboutSettings() {
                 </Drawer.Heading>
               </Drawer.Header>
               <Drawer.Body className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-2 pb-6">
-                <img src={slide.image} alt="" className="w-full rounded-3xl" />
+                <GuideIllustration kind={slide.illustration} />
                 <Typography type="body-sm" className="text-muted">{slide.text}</Typography>
                 <Typography type="body-sm" className="text-center text-muted">
                   {index + 1} / {slides.length}
