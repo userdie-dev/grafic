@@ -3,6 +3,9 @@
 	"appName": "График смен",
 	"webDir": "dist",
 	"plugins": {
+		"SystemBars": {
+			"initialViewportFitValueHint": "cover"
+		},
 		"CapacitorUpdater": {
 			"autoUpdate": false,
 			"nativeUpdatePrompt": false

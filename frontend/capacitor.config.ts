@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   appName: 'График смен',
   webDir: 'dist',
   plugins: {
+    SystemBars: { initialViewportFitValueHint: 'cover' },
     // Проверка Capgo отключена: приложение проверяет GitHub Releases при запуске и выходе из фона.
     CapacitorUpdater: { autoUpdate: false, nativeUpdatePrompt: false }
   }
